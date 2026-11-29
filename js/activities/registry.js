@@ -47,9 +47,13 @@ function runActivity(cfg) {
     const engine = resolveEngine(data, cfg.activityType);
     const runner = ActivityRegistry[engine];
     if (runner) {
-        ActivityCore.hideMultiRoundUI();
-        runner(data);
-        return true;
+        try {
+            ActivityCore.hideMultiRoundUI();
+            runner(data);
+            return true;
+        } catch (error) {
+            console.error('Activity engine failed; using the learner fallback:', engine, error);
+        }
     }
     return false;
 }

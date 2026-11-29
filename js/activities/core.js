@@ -399,7 +399,10 @@ const ActivityCore = {
         if (cfg.activityId && cfg.saveProgressUrl) {
             fetch(cfg.saveProgressUrl, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-Token': cfg.csrfToken || ''
+                },
                 credentials: 'same-origin',
                 body: JSON.stringify({
                     activity_id: cfg.activityId,

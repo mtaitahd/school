@@ -3,6 +3,7 @@ require_once __DIR__ . '/../php/db_connection.php';
 require_once __DIR__ . '/../php/includes/lang.php';
 require_once __DIR__ . '/../php/includes/learner-session.php';
 require_once __DIR__ . '/../php/includes/auth.php';
+require_once __DIR__ . '/../php/includes/csrf.php';
 require_once __DIR__ . '/../php/includes/SubscriptionMiddleware.php';
 
 // Subscription enforcement for logged-in learners
@@ -44,6 +45,42 @@ $activity_data = json_decode($activity['activity_data'], true) ?: [];
 $back_url = 'activities.php?module_id=' . (int)$activity['module_id'] . '&lang=' . $current_lang;
 $home_url = '../index.php';
 
+$activityName = strtolower($activity['activity_name'] ?? '');
+if (($activity['activity_type'] ?? '') === 'counting') {
+    if (strpos($activityName, 'sequenc') !== false) {
+        $activity_data['engine'] = 'number_sequencing';
+    } elseif (strpos($activityName, 'missing') !== false) {
+        $activity_data['engine'] = 'missing_numbers';
+    } elseif (strpos($activityName, 'recognition') !== false || strpos($activityName, 'recognise') !== false) {
+        $activity_data['engine'] = 'number_identification';
+    } else {
+        $activity_data['engine'] = 'mango_counting';
+        $activity_data['object'] = $activity_data['object'] ?? 'apple';
+    }
+} elseif (($activity['activity_type'] ?? '') === 'quiz') {
+    $activity_data['engine'] = 'legacy_quiz';
+    $activity_data['object'] = $activity_data['object'] ?? 'apple';
+} elseif (($activity['activity_type'] ?? '') === 'shapes') {
+    if (strpos($activityName, 'pattern') !== false) {
+        $activity_data['engine'] = 'complete_pattern';
+    } elseif (strpos($activityName, 'spatial') !== false) {
+        $activity_data['engine'] = 'legacy_spatial';
+    } else {
+        $activity_data['engine'] = 'legacy_shapes';
+    }
+} elseif (($activity['activity_type'] ?? '') === 'addition') {
+    $activity_data['engine'] = 'drag_addition';
+} elseif (($activity['activity_type'] ?? '') === 'subtraction') {
+    $activity_data['engine'] = 'visual_subtraction';
+} elseif (($activity['activity_type'] ?? '') === 'matching') {
+    $activity_data['engine'] = 'legacy_matching';
+} elseif (($activity['activity_type'] ?? '') === 'game') {
+    $activity_data['engine'] = 'legacy_game';
+} elseif (($activity['activity_type'] ?? '') === 'song') {
+    $activity_data['engine'] = 'legacy_song';
+}
+$activity_data['difficulty'] = $activity_data['difficulty'] ?? ($activity['difficulty_level'] ?? 'easy');
+
 $engine = $activity_data['engine'] ?? $activity['activity_type'];
 $isInteractiveEngine = in_array($engine, [
     'mango_counting', 'pattern_counting', 'number_identification', 'number_sequencing', 'number_tracing',
@@ -71,7 +108,7 @@ $next_activity_id = 0;
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../css/style.css">
-    <link rel="stylesheet" href="../css/activities.css?v=20260714a">
+    <link rel="stylesheet" href="../css/activities.css?v=20261129a">
 </head>
 <body class="page-child activity-fullscreen">
     <div class="activity-topbar-simple">
@@ -109,6 +146,12 @@ $next_activity_id = 0;
 
     <div class="answer-options" id="answerOptions"></div>
 
+    <div id="legacyQuizStatus" class="legacy-quiz-status" style="display:none;">
+        <span><?php echo $current_lang === 'sw' ? 'Alama' : 'Score'; ?>: <strong id="scoreDisplay">0</strong></span>
+        <span><?php echo $current_lang === 'sw' ? 'Swali' : 'Question'; ?> <strong id="currentQuestion">1</strong>/<strong id="totalQuestions">5</strong></span>
+        <div class="legacy-quiz-progress"><div id="progressBar" role="progressbar" aria-valuemin="0" aria-valuemax="100">0%</div></div>
+    </div>
+
     <div class="activity-footer-bar" id="nextActivityBar" style="display: none;">
         <button type="button" class="btn-child btn-child-green btn-child-large btn-bounce" id="nextActivityBtn">
             <i class="fas fa-arrow-right" aria-hidden="true"></i>
@@ -130,6 +173,9 @@ $next_activity_id = 0;
         window.ACTIVITY_CONFIG = {
             activityData: <?php echo json_encode($activity_data); ?>,
             activityType: <?php echo json_encode($activity['activity_type']); ?>,
+            activityName: <?php echo json_encode($activity['activity_name']); ?>,
+            activityDescription: <?php echo json_encode($activity['activity_description'] ?? ''); ?>,
+            csrfToken: <?php echo json_encode(csrf_token()); ?>,
             engine: <?php echo json_encode($engine); ?>,
             audioInstruction: <?php echo json_encode($activity['audio_instruction']); ?>,
             moduleId: <?php echo (int)$activity['module_id']; ?>,
@@ -151,10 +197,10 @@ $next_activity_id = 0;
     </script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="../js/main.js?v=20260714b"></script>
-    <script src="../js/activities/core.js?v=20260714a"></script>
-    <script src="../js/activities/engines.js?v=20260714a"></script>
-    <script src="../js/activities/registry.js?v=20260714a"></script>
-    <script src="../js/activity-runner.js?v=20260714a"></script>
+    <script src="../js/activities/core.js?v=20261129a"></script>
+    <script src="../js/activities/engines.js?v=20261129a"></script>
+    <script src="../js/activities/registry.js?v=20261129a"></script>
+    <script src="../js/activity-runner.js?v=20261129a"></script>
 </body>
 </html>
 

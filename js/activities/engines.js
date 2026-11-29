@@ -2222,9 +2222,10 @@ const ActivityEngines = {
 
     /* ----- Legacy simple counting ----- */
     counting(config) {
-        if (config.object === 'mango' || config.engine === 'mango_counting') {
-            return ActivityEngines.mango_counting(config);
-        }
-        window._legacyCounting?.(config);
+        // Old catalog rows have activity_type="counting" but use the same
+        // live counting UI as the newer MCA activities. The former optional
+        // _legacyCounting callback was not loaded on activity.php, leaving a
+        // completely blank stage for those learners.
+        return ActivityEngines.mango_counting(config);
     }
 };
