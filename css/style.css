@@ -7541,3 +7541,105 @@ textarea {
 .tracking-wider {
     letter-spacing: 0.08em;
 }
+
+/* Registration pages reuse the shared split-screen login design. */
+.auth-page.auth-registration-page {
+    align-items: flex-start;
+    padding-top: 32px;
+    padding-bottom: 32px;
+}
+
+.auth-registration-page .auth-split-wrapper {
+    max-width: 1180px;
+}
+
+.auth-registration-page .auth-split-card {
+    min-height: 0;
+    align-items: stretch;
+}
+
+.auth-registration-page .auth-split-visual {
+    min-height: 640px;
+}
+
+.auth-registration-page .auth-split-form-panel {
+    justify-content: flex-start;
+    padding-top: 42px;
+    padding-bottom: 42px;
+}
+
+.auth-registration-content {
+    width: 100%;
+}
+
+.auth-form-grid-full {
+    grid-column: 1 / -1;
+}
+
+.auth-registration-section-title {
+    margin: 4px 0 18px;
+    color: var(--text-dark);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.auth-registration-admin-title {
+    margin-top: 10px;
+    padding-top: 22px;
+    border-top: 1px solid rgba(29, 43, 69, 0.12);
+}
+
+.auth-guardian-section {
+    margin: 4px 0 18px;
+    padding: 18px;
+    border: 1px solid rgba(29, 43, 69, 0.12);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.56);
+}
+
+.auth-guardian-section .auth-form-subtitle {
+    margin-bottom: 18px;
+    font-size: 0.92rem;
+}
+
+.auth-consent-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin: 4px 0 0;
+    color: var(--text-dark);
+    line-height: 1.5;
+}
+
+.auth-consent-check .form-check-input {
+    flex: 0 0 auto;
+    margin-top: 0.25em;
+}
+
+.auth-claim-code {
+    display: inline-block;
+    margin: 0 0 12px;
+    padding: 10px 16px;
+    border: 1px dashed var(--primary-blue);
+    border-radius: 8px;
+    background: rgba(74, 144, 226, 0.08);
+    font-size: 1.3rem;
+    letter-spacing: 0.12em;
+}
+
+@media (max-width: 992px) {
+    .auth-registration-page .auth-split-visual {
+        min-height: 220px;
+    }
+}
+
+@media (max-width: 576px) {
+    .auth-page.auth-registration-page {
+        padding-top: 16px;
+        padding-bottom: 16px;
+    }
+
+    .auth-guardian-section {
+        padding: 14px;
+    }
+}

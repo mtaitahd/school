@@ -179,3 +179,152 @@ body.page-home-redesign .site-footer .footer-bottom { border-color:rgba(255,255,
 @media (prefers-reduced-motion:reduce) {
     body.page-home-redesign *,body.page-home-redesign *::before,body.page-home-redesign *::after { scroll-behavior:auto !important; transition-duration:.01ms !important; animation-duration:.01ms !important; }
 }
+
+/* Mobile layout refinements */
+@media (max-width:760px) {
+    body.page-home-redesign .kyh-brand-inner {
+        width:calc(100% - 28px);
+        min-height:76px;
+        justify-content:flex-start;
+        gap:0;
+    }
+    body.page-home-redesign .kyh-brand {
+        min-width:0;
+        gap:10px;
+    }
+    body.page-home-redesign .kyh-brand img {
+        flex:0 0 50px;
+        width:50px;
+        height:50px;
+    }
+    body.page-home-redesign .kyh-brand-copy {
+        min-width:0;
+    }
+    body.page-home-redesign .kyh-brand-copy strong {
+        font-size:1.08rem;
+        line-height:1.15;
+    }
+    body.page-home-redesign .kyh-brand-copy small {
+        font-size:.62rem;
+        letter-spacing:.035em;
+        white-space:nowrap;
+    }
+    body.page-home-redesign .kyh-brand-promise {
+        display:none !important;
+    }
+    body.page-home-redesign .kyh-nav-inner {
+        width:calc(100% - 28px);
+        min-height:54px;
+        justify-content:space-between;
+    }
+    body.page-home-redesign .kyh-navbar .hamburger-btn {
+        order:0;
+        flex:0 0 42px;
+    }
+    body.page-home-redesign .kyh-nav-tools {
+        order:1;
+        margin:0 0 0 auto;
+    }
+    body.page-home-redesign .kyh-hero {
+        min-height:0;
+    }
+    body.page-home-redesign .kyh-hero-image {
+        object-position:58% center;
+    }
+    body.page-home-redesign .kyh-hero-inner {
+        min-height:0;
+        padding:48px 0 126px;
+    }
+    body.page-home-redesign .kyh-hero-copy {
+        width:100%;
+        padding-bottom:0;
+    }
+    body.page-home-redesign .kyh-hero h1 {
+        max-width:100%;
+        font-size:clamp(2.45rem,10.5vw,3.65rem);
+        line-height:1.04;
+        letter-spacing:-.04em;
+        text-wrap:pretty;
+    }
+    body.page-home-redesign .kyh-hero-lead {
+        max-width:35rem;
+        margin:18px 0 24px;
+        font-size:.98rem;
+        line-height:1.55;
+    }
+    body.page-home-redesign .kyh-hero-actions {
+        max-width:none;
+        gap:10px;
+    }
+    body.page-home-redesign .kyh-button {
+        min-height:48px;
+        padding-inline:14px;
+        font-size:.82rem;
+    }
+    body.page-home-redesign .kyh-hero-stats {
+        display:grid;
+        grid-template-columns:repeat(3,minmax(0,1fr));
+        margin-top:26px;
+    }
+    body.page-home-redesign .kyh-hero-stats > div {
+        min-width:0;
+        padding:0 8px;
+    }
+    body.page-home-redesign .kyh-hero-stats > div:first-child {
+        padding-left:0;
+    }
+    body.page-home-redesign .kyh-hero-stats strong {
+        font-size:clamp(1.1rem,5.2vw,1.45rem);
+    }
+    body.page-home-redesign .kyh-hero-stats span {
+        font-size:.56rem;
+        letter-spacing:.04em;
+    }
+    body.page-home-redesign .kyh-hero-note {
+        display:none;
+    }
+    body.page-home-redesign .a11y-toolbar {
+        right:12px;
+        bottom:calc(12px + env(safe-area-inset-bottom, 0px));
+        left:auto;
+        flex-direction:row;
+        align-items:center;
+        gap:6px;
+        padding:6px;
+        border:1px solid rgba(255,255,255,.2);
+        border-radius:999px;
+        background:rgba(12,34,51,.94);
+        box-shadow:0 8px 24px rgba(0,0,0,.24);
+    }
+    body.page-home-redesign .a11y-toolbar .a11y-btn {
+        width:42px;
+        height:42px;
+        flex:0 0 42px;
+        border-width:2px;
+        font-size:1rem;
+    }
+    body.page-home-redesign .a11y-toolbar .whatsapp-label {
+        position:absolute;
+        right:0;
+        bottom:calc(100% + 7px);
+        padding:5px 9px;
+        border-radius:999px;
+        color:#fff;
+        background:rgba(12,34,51,.94);
+        font-size:.72rem;
+        line-height:1.2;
+        opacity:1;
+        transform:none;
+        animation:none;
+        text-shadow:none;
+    }
+}
+
+@media (max-width:380px) {
+    body.page-home-redesign .kyh-brand-copy strong { font-size:1rem; }
+    body.page-home-redesign .kyh-brand-copy small { font-size:.57rem; }
+    body.page-home-redesign .kyh-container { width:calc(100% - 30px); }
+    body.page-home-redesign .kyh-hero-inner { padding-top:40px; }
+    body.page-home-redesign .kyh-hero h1 { font-size:clamp(2.25rem,10vw,2.75rem); }
+    body.page-home-redesign .kyh-hero-actions { grid-template-columns:1fr; }
+}

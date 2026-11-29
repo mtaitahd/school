@@ -41,4 +41,65 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 ?>
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Independent Learning Registration</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"><style>body{background:#f0f7f6}.box{max-width:620px;margin:7vh auto;background:#fff;padding:34px;border-radius:20px;box-shadow:0 18px 48px #164a3b12}.btn{background:#14845b;color:white}</style></head><body><main class="box"><h1 class="h3">Learn independently</h1><p>Create your own learning account. You do not need to join a school.</p><?php if ($created): ?><div class="alert alert-success">Account created. Claim code for parent linking: <strong><?php echo htmlspecialchars($claimCode, ENT_QUOTES, 'UTF-8'); ?></strong>. Keep this code private. <a href="login.php">Log in</a> with your username and password.</div><?php else: ?><?php if ($error): ?><div class="alert alert-danger"><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div><?php endif; ?><form method="post"><?php echo csrf_field(); ?><label class="form-label">Learner name</label><input class="form-control mb-3" name="name" maxlength="100" required value="<?php echo htmlspecialchars($_POST['name'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"><label class="form-label">Username</label><input class="form-control mb-3" name="username" minlength="3" maxlength="50" autocomplete="username" required value="<?php echo htmlspecialchars($_POST['username'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"><label class="form-label">Password</label><input class="form-control mb-3" type="password" name="password" minlength="10" autocomplete="new-password" required><label class="form-label">Learning level</label><select class="form-select mb-3" name="learning_level" required><option value="">Choose a level</option><?php foreach (['Pre-Primary','Standard 1','Standard 2'] as $option): ?><option value="<?php echo $option; ?>" <?php echo (($_POST['learning_level'] ?? '') === $option) ? 'selected' : ''; ?>><?php echo $option; ?></option><?php endforeach; ?></select><label class="form-label">Language</label><select class="form-select mb-3" name="preferred_language"><option value="en">English</option><option value="sw">Kiswahili</option></select><hr><p class="small text-secondary">A parent or guardian must complete this section to consent to the learner account and progress tracking.</p><label class="form-label">Parent/guardian name</label><input class="form-control mb-3" name="guardian_name" maxlength="120" required><label class="form-label">Parent/guardian phone</label><input class="form-control mb-3" name="guardian_phone" type="tel" maxlength="30" required><div class="form-check mb-4"><input class="form-check-input" type="checkbox" name="guardian_consent" id="guardian_consent" required><label class="form-check-label" for="guardian_consent">I am the learner’s parent or guardian and I consent to this account and its learning progress being stored.</label></div><button class="btn w-100">Create learning account</button></form><?php endif; ?><p class="text-center mt-4"><a href="school-register.php">Register a school</a> · <a href="login.php">Login</a></p></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Independent Learning Registration - Kona Ya Hisabati</title>
+    <link rel="icon" type="image/png" href="assets/images/logo.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="auth-page auth-split-page auth-registration-page">
+<?php
+$auth_base = '';
+$auth_tagline = 'A joyful place for every child to learn at their own pace';
+include 'php/includes/auth-split-start.php';
+?>
+            <div class="auth-registration-content">
+                <header class="auth-form-header">
+                    <h1 class="auth-form-title">Learn independently</h1>
+                    <p class="auth-form-subtitle">Create a learner account without joining a school.</p>
+                </header>
+                <?php if ($created): ?>
+                    <div class="alert alert-success" role="status">
+                        <h2 class="h5">Account created</h2>
+                        <p>Use this claim code to link a parent or guardian to the account:</p>
+                        <p class="auth-claim-code"><strong><?php echo htmlspecialchars($claimCode, ENT_QUOTES, 'UTF-8'); ?></strong></p>
+                        <p class="mb-0">Keep the code private. <a href="login.php">Log in</a> with your username and password.</p>
+                    </div>
+                <?php else: ?>
+                    <?php if ($error): ?>
+                        <div class="alert-child alert-child-error" role="alert"><i class="fas fa-exclamation-circle me-2"></i><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div>
+                    <?php endif; ?>
+                    <form method="post" class="auth-form">
+                        <?php echo csrf_field(); ?>
+                        <div class="auth-form-grid">
+                            <div class="form-group-child auth-form-grid-full"><label class="form-label-child" for="name">Learner name</label><div class="auth-input-wrap"><span class="auth-input-icon" aria-hidden="true"><i class="fas fa-child"></i></span><input id="name" class="form-control-child auth-input" name="name" maxlength="100" required value="<?php echo htmlspecialchars($_POST['name'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Learner's full name"></div></div>
+                            <div class="form-group-child"><label class="form-label-child" for="username">Username</label><div class="auth-input-wrap"><span class="auth-input-icon" aria-hidden="true"><i class="fas fa-at"></i></span><input id="username" class="form-control-child auth-input" name="username" minlength="3" maxlength="50" autocomplete="username" required value="<?php echo htmlspecialchars($_POST['username'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Choose a username"></div></div>
+                            <div class="form-group-child"><label class="form-label-child" for="password">Password</label><div class="auth-input-wrap"><span class="auth-input-icon" aria-hidden="true"><i class="fas fa-lock"></i></span><input id="password" class="form-control-child auth-input" type="password" name="password" minlength="10" autocomplete="new-password" required placeholder="Create a secure password"></div></div>
+                            <div class="form-group-child"><label class="form-label-child" for="learning_level">Learning level</label><div class="auth-input-wrap"><span class="auth-input-icon" aria-hidden="true"><i class="fas fa-book-open"></i></span><select id="learning_level" class="form-control-child auth-input" name="learning_level" required><option value="">Choose a level</option><?php foreach (['Pre-Primary','Standard 1','Standard 2'] as $option): ?><option value="<?php echo $option; ?>" <?php echo (($_POST['learning_level'] ?? '') === $option) ? 'selected' : ''; ?>><?php echo $option; ?></option><?php endforeach; ?></select></div></div>
+                            <div class="form-group-child"><label class="form-label-child" for="preferred_language">Language</label><div class="auth-input-wrap"><span class="auth-input-icon" aria-hidden="true"><i class="fas fa-language"></i></span><select id="preferred_language" class="form-control-child auth-input" name="preferred_language"><option value="en" <?php echo (($_POST['preferred_language'] ?? 'en') === 'en') ? 'selected' : ''; ?>>English</option><option value="sw" <?php echo (($_POST['preferred_language'] ?? '') === 'sw') ? 'selected' : ''; ?>>Kiswahili</option></select></div></div>
+                        </div>
+
+                        <section class="auth-guardian-section" aria-labelledby="guardian-heading">
+                            <h2 id="guardian-heading" class="auth-registration-section-title">Parent or guardian</h2>
+                            <p class="auth-form-subtitle">A parent or guardian must complete this section and consent to the learner account and progress tracking.</p>
+                            <div class="auth-form-grid">
+                                <div class="form-group-child"><label class="form-label-child" for="guardian_name">Parent/guardian name</label><div class="auth-input-wrap"><span class="auth-input-icon" aria-hidden="true"><i class="fas fa-user-shield"></i></span><input id="guardian_name" class="form-control-child auth-input" name="guardian_name" maxlength="120" required value="<?php echo htmlspecialchars($_POST['guardian_name'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Full name"></div></div>
+                                <div class="form-group-child"><label class="form-label-child" for="guardian_phone">Parent/guardian phone</label><div class="auth-input-wrap"><span class="auth-input-icon" aria-hidden="true"><i class="fas fa-phone"></i></span><input id="guardian_phone" class="form-control-child auth-input" name="guardian_phone" type="tel" maxlength="30" required value="<?php echo htmlspecialchars($_POST['guardian_phone'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Phone number"></div></div>
+                            </div>
+                            <div class="form-check auth-consent-check"><input class="form-check-input" type="checkbox" name="guardian_consent" id="guardian_consent" required <?php echo isset($_POST['guardian_consent']) ? 'checked' : ''; ?>><label class="form-check-label" for="guardian_consent">I am the learner's parent or guardian and I consent to this account and its learning progress being stored.</label></div>
+                        </section>
+                        <button type="submit" class="btn-child btn-child-primary auth-submit-btn"><span class="auth-btn-text"><i class="fas fa-user-plus me-2"></i>Create learning account</span></button>
+                    </form>
+                    <footer class="auth-form-footer"><p>Already registered? <a href="login.php">Log in</a></p><a href="school-register.php" class="auth-link-muted"><i class="fas fa-school"></i> Register a school</a></footer>
+                <?php endif; ?>
+            </div>
+<?php include 'php/includes/auth-split-end.php'; ?>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/auth-ui.js"></script>
+</body>
+</html>

@@ -66,25 +66,62 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Register a School - Kona Ya Hisabati</title>
-<link rel="icon" href="assets/images/logo.png"><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-<style>body{background:#f3f7fc;color:#1d2b45;font-family:Arial,sans-serif}.wrap{max-width:900px;margin:5vh auto;padding:0 16px}.card{border:0;border-radius:20px;box-shadow:0 18px 50px #203b6412}.hero{background:linear-gradient(120deg,#134b8c,#317bd0);color:white;border-radius:20px 20px 0 0;padding:30px}.form-label{font-weight:600}.btn-primary{background:#2468b4;border:0;border-radius:10px;padding:12px}</style>
-</head><body><main class="wrap"><div class="card"><header class="hero"><h1 class="h3 mb-2">Register your school</h1><p class="mb-0">Apply for a dedicated Kona Ya Hisabati school space. A platform administrator will review your application.</p></header><div class="p-4 p-md-5">
-<?php if ($submitted): ?><div class="alert alert-success"><h2 class="h5">Application submitted</h2><p class="mb-2">Your school is pending review. Your administrator account will be activated after approval.</p><a href="login.php">Go to login</a></div>
-<?php else: ?><?php if ($error): ?><div class="alert alert-danger"><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div><?php endif; ?>
-<form method="post"><?php echo csrf_field(); ?><h2 class="h5 mb-3">School details</h2><div class="row g-3">
-<div class="col-md-8"><label class="form-label">School name *</label><input name="school_name" class="form-control" maxlength="180" required value="<?php echo htmlspecialchars($_POST['school_name'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"></div>
-<div class="col-md-4"><label class="form-label">Registration number</label><input name="registration_number" class="form-control" maxlength="100" value="<?php echo htmlspecialchars($_POST['registration_number'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"></div>
-<div class="col-md-6"><label class="form-label">Region</label><input name="region" class="form-control" maxlength="100" value="<?php echo htmlspecialchars($_POST['region'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"></div>
-<div class="col-md-6"><label class="form-label">District</label><input name="district" class="form-control" maxlength="100" value="<?php echo htmlspecialchars($_POST['district'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"></div>
-<div class="col-md-6"><label class="form-label">School phone</label><input name="phone" class="form-control" maxlength="40" value="<?php echo htmlspecialchars($_POST['phone'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"></div>
-<div class="col-md-6"><label class="form-label">Contact email *</label><input name="email" type="email" class="form-control" maxlength="150" required value="<?php echo htmlspecialchars($_POST['email'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"></div>
-<div class="col-12"><label class="form-label">Address</label><input name="address" class="form-control" maxlength="255" value="<?php echo htmlspecialchars($_POST['address'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"></div>
-</div><hr class="my-4"><h2 class="h5 mb-3">School administrator</h2><div class="row g-3">
-<div class="col-md-6"><label class="form-label">Full name *</label><input name="admin_name" class="form-control" maxlength="120" required value="<?php echo htmlspecialchars($_POST['admin_name'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"></div>
-<div class="col-md-6"><label class="form-label">Username *</label><input name="username" class="form-control" minlength="3" maxlength="50" required autocomplete="username" value="<?php echo htmlspecialchars($_POST['username'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"></div>
-<div class="col-md-6"><label class="form-label">Password *</label><input name="password" type="password" class="form-control" minlength="10" required autocomplete="new-password"><div class="form-text">At least 10 characters with a letter and a number.</div></div>
-<div class="col-12 mt-4"><button class="btn btn-primary w-100">Submit school application</button></div></div></form>
-<p class="text-center mt-4 mb-0">Already have an account? <a href="login.php">Log in</a> · <a href="independent-register.php">Learn independently</a></p><?php endif; ?></div></div></main></body></html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Register a School - Kona Ya Hisabati</title>
+    <link rel="icon" type="image/png" href="assets/images/logo.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="auth-page auth-split-page auth-registration-page">
+<?php
+$auth_base = '';
+$auth_tagline = 'Bring playful mathematics learning to your school';
+include 'php/includes/auth-split-start.php';
+?>
+            <div class="auth-registration-content">
+                <header class="auth-form-header">
+                    <h1 class="auth-form-title">Register your school</h1>
+                    <p class="auth-form-subtitle">Apply for a dedicated Kona Ya Hisabati school space. An administrator will review your application.</p>
+                </header>
+                <?php if ($submitted): ?>
+                    <div class="alert alert-success" role="status">
+                        <h2 class="h5">Application submitted</h2>
+                        <p>Your school is pending review. The administrator account will be activated after approval.</p>
+                        <a href="login.php">Go to login</a>
+                    </div>
+                <?php else: ?>
+                    <?php if ($error): ?>
+                        <div class="alert-child alert-child-error" role="alert"><i class="fas fa-exclamation-circle me-2"></i><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div>
+                    <?php endif; ?>
+                    <form method="post" class="auth-form">
+                        <?php echo csrf_field(); ?>
+                        <h2 class="auth-registration-section-title">School details</h2>
+                        <div class="auth-form-grid">
+                            <div class="form-group-child"><label class="form-label-child" for="school_name">School name *</label><div class="auth-input-wrap"><span class="auth-input-icon" aria-hidden="true"><i class="fas fa-school"></i></span><input id="school_name" name="school_name" class="form-control-child auth-input" maxlength="180" required value="<?php echo htmlspecialchars($_POST['school_name'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Enter school name"></div></div>
+                            <div class="form-group-child"><label class="form-label-child" for="registration_number">Registration number</label><div class="auth-input-wrap"><span class="auth-input-icon" aria-hidden="true"><i class="fas fa-id-card"></i></span><input id="registration_number" name="registration_number" class="form-control-child auth-input" maxlength="100" value="<?php echo htmlspecialchars($_POST['registration_number'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Optional"></div></div>
+                            <div class="form-group-child"><label class="form-label-child" for="region">Region</label><div class="auth-input-wrap"><span class="auth-input-icon" aria-hidden="true"><i class="fas fa-map-marker-alt"></i></span><input id="region" name="region" class="form-control-child auth-input" maxlength="100" value="<?php echo htmlspecialchars($_POST['region'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Region"></div></div>
+                            <div class="form-group-child"><label class="form-label-child" for="district">District</label><div class="auth-input-wrap"><span class="auth-input-icon" aria-hidden="true"><i class="fas fa-map"></i></span><input id="district" name="district" class="form-control-child auth-input" maxlength="100" value="<?php echo htmlspecialchars($_POST['district'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="District"></div></div>
+                            <div class="form-group-child"><label class="form-label-child" for="phone">School phone</label><div class="auth-input-wrap"><span class="auth-input-icon" aria-hidden="true"><i class="fas fa-phone"></i></span><input id="phone" name="phone" class="form-control-child auth-input" maxlength="40" value="<?php echo htmlspecialchars($_POST['phone'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Phone number"></div></div>
+                            <div class="form-group-child"><label class="form-label-child" for="email">Contact email *</label><div class="auth-input-wrap"><span class="auth-input-icon" aria-hidden="true"><i class="fas fa-envelope"></i></span><input id="email" name="email" type="email" class="form-control-child auth-input" maxlength="150" required value="<?php echo htmlspecialchars($_POST['email'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="name@school.com"></div></div>
+                            <div class="form-group-child auth-form-grid-full"><label class="form-label-child" for="address">Address</label><div class="auth-input-wrap"><span class="auth-input-icon" aria-hidden="true"><i class="fas fa-location-dot"></i></span><input id="address" name="address" class="form-control-child auth-input" maxlength="255" value="<?php echo htmlspecialchars($_POST['address'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="School address"></div></div>
+                        </div>
+                        <h2 class="auth-registration-section-title auth-registration-admin-title">School administrator</h2>
+                        <div class="auth-form-grid">
+                            <div class="form-group-child"><label class="form-label-child" for="admin_name">Full name *</label><div class="auth-input-wrap"><span class="auth-input-icon" aria-hidden="true"><i class="fas fa-user"></i></span><input id="admin_name" name="admin_name" class="form-control-child auth-input" maxlength="120" required value="<?php echo htmlspecialchars($_POST['admin_name'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Administrator's full name"></div></div>
+                            <div class="form-group-child"><label class="form-label-child" for="username">Username *</label><div class="auth-input-wrap"><span class="auth-input-icon" aria-hidden="true"><i class="fas fa-at"></i></span><input id="username" name="username" class="form-control-child auth-input" minlength="3" maxlength="50" required autocomplete="username" value="<?php echo htmlspecialchars($_POST['username'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Choose a username"></div></div>
+                            <div class="form-group-child auth-form-grid-full"><label class="form-label-child" for="password">Password *</label><div class="auth-input-wrap"><span class="auth-input-icon" aria-hidden="true"><i class="fas fa-lock"></i></span><input id="password" name="password" type="password" class="form-control-child auth-input" minlength="10" required autocomplete="new-password" placeholder="Create a secure password"></div><small class="form-text">At least 10 characters with a letter and a number.</small></div>
+                        </div>
+                        <button type="submit" class="btn-child btn-child-primary auth-submit-btn"><span class="auth-btn-text"><i class="fas fa-paper-plane me-2"></i>Submit school application</span></button>
+                    </form>
+                    <footer class="auth-form-footer"><p>Already have an account? <a href="login.php">Log in</a></p><a href="independent-register.php" class="auth-link-muted"><i class="fas fa-user-graduate"></i> Learn independently</a></footer>
+                <?php endif; ?>
+            </div>
+<?php include 'php/includes/auth-split-end.php'; ?>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/auth-ui.js"></script>
+</body>
+</html>
