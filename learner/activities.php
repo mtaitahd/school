@@ -2,7 +2,6 @@
 require_once __DIR__ . '/../php/db_connection.php';
 require_once __DIR__ . '/../php/includes/lang.php';
 require_once __DIR__ . '/../php/includes/learner-session.php';
-require_once __DIR__ . '/../php/includes/migrate.php';
 
 // Fix mistaken double /learner/learner/ URLs (404 Not Found)
 if (!empty($_SERVER['REQUEST_URI']) && preg_match('#/learner/learner/#', $_SERVER['REQUEST_URI'])) {
@@ -23,80 +22,18 @@ if ($module_id === 0) {
     exit;
 }
 
-ensure_schema_v4_number_groups($database);
-
-$module = $database->fetchOne("SELECT * FROM modules WHERE module_id = ? AND is_active = 1", [$module_id]);
+$module = $database->fetchOne("SELECT * FROM legacy_modules WHERE module_id = ? AND is_active = 1", [$module_id]);
 if (!$module) {
     header('Location: categories?lang=' . urlencode($current_lang) . '&error=module');
     exit;
 }
 
-// Check if this module is a sub-category container (has child modules but no own lessons)
 $sub_modules = [];
-$lessons = $database->fetchAll(
-    "SELECT l.* FROM lessons l
-     JOIN topics t ON l.topic_id = t.topic_id
-     WHERE t.module_id = ? AND l.is_active = 1
-     ORDER BY l.order_index ASC",
+$activities_by_lesson = [];
+$activities_flat = $database->fetchAll(
+    "SELECT * FROM legacy_activities WHERE module_id = ? AND is_active = 1 ORDER BY order_index ASC, activity_id ASC",
     [$module_id]
 );
-
-if (empty($lessons)) {
-    // No lessons — check if this module has child modules (sub-categories)
-    // A module is a sub-category container if its topics have child modules
-    // or if it has topics with no lessons but other modules share similar topics
-    $has_own_activities = $database->fetchOne(
-        "SELECT COUNT(*) as cnt FROM activities WHERE module_id = ? AND is_active = 1",
-        [$module_id]
-    );
-    if ((int)($has_own_activities['cnt'] ?? 0) === 0) {
-        // No activities either — this is likely a container module
-        // Find child modules: modules that have topics linked to this module's strand
-        $parentTopics = $database->fetchAll(
-            "SELECT t.strand_id FROM topics t WHERE t.module_id = ?",
-            [$module_id]
-        );
-        if (!empty($parentTopics)) {
-            $strandId = (int)$parentTopics[0]['strand_id'];
-            $sub_modules = $database->fetchAll(
-                "SELECT DISTINCT m.module_id, m.module_name, m.module_description, m.module_icon, m.module_color, m.audio_prompt,
-                        COUNT(DISTINCT l.lesson_id) as lesson_count,
-                        COUNT(DISTINCT a.activity_id) as activity_count
-                 FROM modules m
-                 JOIN topics t ON t.module_id = m.module_id
-                 LEFT JOIN lessons l ON l.topic_id = t.topic_id AND l.is_active = 1
-                 LEFT JOIN activities a ON a.lesson_id = l.lesson_id AND a.is_active = 1
-                 WHERE t.strand_id = ? AND m.module_id != ? AND m.is_active = 1
-                 GROUP BY m.module_id
-                 ORDER BY m.order_index ASC",
-                [$strandId, $module_id]
-            );
-        }
-    }
-}
-
-$activities_by_lesson = [];
-$activities_flat = [];
-
-if (!empty($lessons)) {
-    // New hierarchy: group activities by lesson
-    foreach ($lessons as $lesson) {
-        $lesson_activities = $database->fetchAll(
-            "SELECT * FROM activities WHERE lesson_id = ? AND is_active = 1 ORDER BY order_index ASC",
-            [$lesson['lesson_id']]
-        );
-        $activities_by_lesson[$lesson['lesson_id']] = [
-            'lesson' => $lesson,
-            'activities' => $lesson_activities,
-        ];
-    }
-} elseif (empty($sub_modules)) {
-    // Legacy: fetch activities directly under module
-    $activities_flat = $database->fetchAll(
-        "SELECT * FROM activities WHERE module_id = ? AND is_active = 1 ORDER BY order_index ASC",
-        [$module_id]
-    );
-}
 ?>
 <!DOCTYPE html>
 <html lang="<?php echo $current_lang; ?>">

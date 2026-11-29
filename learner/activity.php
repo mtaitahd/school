@@ -29,9 +29,9 @@ if ($activity_id === 0) {
 }
 
 $activity = $database->fetchOne("
-    SELECT a.*, m.module_name, m.module_color, m.module_icon 
-    FROM activities a 
-    JOIN modules m ON a.module_id = m.module_id 
+    SELECT a.*, m.module_name, m.module_color, m.module_icon
+    FROM legacy_activities a
+    JOIN legacy_modules m ON a.module_id = m.module_id
     WHERE a.activity_id = ? AND a.is_active = 1
 ", [$activity_id]);
 
@@ -54,26 +54,12 @@ $isInteractiveEngine = in_array($engine, [
     'spec_ten_tap', 'spec_ten_drag', 'spec_ten_match', 'spec_ten_balloon'
 ], true);
 
-/* Phase 6: Lesson progress info */
+/* Legacy activities have no active lesson table in the current live schema. */
 $lesson_name = '';
-$lesson_id = (int)($activity['lesson_id'] ?? 0);
+$lesson_id = 0;
 $activity_position = 0;
 $total_in_lesson = 0;
 $next_activity_id = 0;
-if ($lesson_id > 0) {
-    $lesson_row = $database->fetchOne("SELECT lesson_name FROM lessons WHERE lesson_id = ?", [$lesson_id]);
-    $lesson_name = $lesson_row['lesson_name'] ?? '';
-    $total_in_lesson = (int)$database->fetchOne("SELECT COUNT(*) as cnt FROM activities WHERE lesson_id = ? AND is_active = 1", [$lesson_id])['cnt'];
-    $activity_position = (int)$database->fetchOne("SELECT COUNT(*) as cnt FROM activities WHERE lesson_id = ? AND is_active = 1 AND order_index <= ?", [$lesson_id, $activity['order_index'] ?? 0])['cnt'];
-    // Find next activity in this lesson
-    $nextRow = $database->fetchOne(
-        "SELECT activity_id FROM activities WHERE lesson_id = ? AND is_active = 1 AND order_index > ? ORDER BY order_index ASC LIMIT 1",
-        [$lesson_id, $activity['order_index'] ?? 0]
-    );
-    if ($nextRow) {
-        $next_activity_id = (int)$nextRow['activity_id'];
-    }
-}
 ?>
 <!DOCTYPE html>
 <html lang="<?php echo $current_lang; ?>">
