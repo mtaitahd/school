@@ -2994,6 +2994,71 @@ body.dashboard-body .dashboard-main .container-child {
     max-width: 100%;
 }
 
+/* Shared Kona brand header and rebuilt navigation */
+.kyh-brand-header { position: relative; z-index: 1020; background:#fff; border-bottom:1px solid #e7eef4; }
+.kyh-brand-inner { width:min(1240px, calc(100% - 48px)); min-height:100px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:24px; }
+.kyh-brand { display:inline-flex; align-items:center; gap:15px; color:#123958; text-decoration:none; }
+.kyh-brand img { width:74px; height:74px; object-fit:contain; }
+.kyh-brand-copy { display:grid; gap:1px; }
+.kyh-brand-copy strong { color:#123958; font-family:'Nunito Sans','DM Sans',sans-serif; font-size:1.25rem; font-weight:900; line-height:1.2; }
+.kyh-brand-copy small { color:#718297; font-size:.75rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+.kyh-brand-promise { display:flex; align-items:center; gap:11px; padding:10px 15px; border:1px solid #e8eff5; background:#f8fbfd; }
+.kyh-brand-promise-icon { width:40px; height:40px; display:grid; place-items:center; color:#0b75b9; background:#e7f4fc; border-radius:50%; }
+.kyh-brand-promise strong,.kyh-brand-promise small { display:block; }
+.kyh-brand-promise strong { color:#143e60; font-size:.8rem; }
+.kyh-brand-promise small { color:#7a8c9e; font-size:.7rem; }
+.kyh-navbar.navbar-modern { position:sticky; top:0; z-index:1010; padding:0; background:#f2f8fb; border-bottom:1px solid #deebf2; box-shadow:0 6px 18px rgba(18,57,88,.07); }
+.kyh-nav-inner { width:min(1240px, calc(100% - 48px)); min-height:62px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.kyh-navbar .navbar-menu { display:flex; flex:1 1 auto; align-items:stretch; gap:2px; min-width:0; padding:0; margin:0; list-style:none; }
+.kyh-navbar .navbar-item { display:flex; align-items:stretch; }
+.kyh-navbar .navbar-link { position:relative; display:flex; align-items:center; gap:8px; min-height:62px; padding:0 13px; color:#214966 !important; border-radius:0; background:transparent; font-size:.76rem; font-weight:800; letter-spacing:.035em; text-decoration:none; white-space:nowrap; }
+.kyh-navbar .navbar-link::after { position:absolute; right:13px; bottom:0; left:13px; height:3px; content:''; background:#f6b91e; transform:scaleX(0); transition:transform .2s ease; }
+.kyh-navbar .navbar-link:hover,.kyh-navbar .navbar-item.active .navbar-link { color:#0876b9 !important; background:transparent; }
+.kyh-navbar .navbar-link:hover::after,.kyh-navbar .navbar-item.active .navbar-link::after { transform:scaleX(1); }
+.kyh-nav-tools { display:flex; align-items:center; gap:10px; flex:0 0 auto; }
+.kyh-navbar .navbar-login-group { display:flex; align-items:center; gap:6px; }
+.kyh-navbar .nav-login-pill { min-height:38px; display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:0 12px; border:1px solid #cbdce8; border-radius:999px; color:#16496f; background:#fff; font-size:.72rem; font-weight:800; text-decoration:none; white-space:nowrap; }
+.kyh-navbar .nav-login-pill:hover { color:#fff; border-color:#0b69a5; background:#0b69a5; }
+.kyh-navbar .navbar-login-group-mobile { display:none; }
+.kyh-navbar .language-dropdown { position:relative; }
+.kyh-navbar .language-btn { min-height:38px; display:flex; align-items:center; gap:8px; padding:0 12px; border:1px solid #cbdce8; border-radius:999px; color:#16496f; background:#fff; font-size:.75rem; font-weight:800; }
+.kyh-navbar .language-menu { position:absolute; top:calc(100% + 8px); right:0; z-index:20; display:none; min-width:140px; padding:6px; border:1px solid #e1eaf0; background:#fff; box-shadow:0 12px 28px rgba(17,53,81,.15); }
+.kyh-navbar .language-dropdown:hover .language-menu,.kyh-navbar .language-dropdown:focus-within .language-menu,.kyh-navbar .language-dropdown.open .language-menu { display:grid; }
+.kyh-navbar .language-option { padding:9px 11px; color:#214966; font-size:.82rem; text-decoration:none; }
+.kyh-navbar .language-option:hover { color:#0876b9; background:#f2f8fb; }
+.kyh-navbar .hamburger-btn { display:none; width:42px; height:42px; align-items:center; justify-content:center; flex-direction:column; gap:5px; border:1px solid #cbdce8; border-radius:8px; background:#fff; }
+.kyh-navbar .hamburger-btn span { width:18px; height:2px; display:block; background:#16496f; }
+.kyh-navbar .navbar-user-name { color:#16496f; font-size:.8rem; font-weight:800; }
+@media (max-width:1150px) {
+    .kyh-navbar .navbar-link { padding-inline:9px; font-size:.7rem; }
+    .kyh-navbar .nav-login-pill { padding-inline:9px; }
+    .kyh-navbar .nav-pill-label { display:none; }
+}
+@media (max-width:900px) {
+    .kyh-brand-inner { min-height:82px; }
+    .kyh-brand img { width:60px; height:60px; }
+    .kyh-brand-promise { display:none; }
+    .kyh-nav-inner { min-height:58px; justify-content:flex-end; }
+    .kyh-navbar .hamburger-btn { display:flex; order:3; }
+    .kyh-navbar .navbar-menu { position:absolute; top:100%; right:0; left:0; display:none; max-height:calc(100svh - 150px); overflow:auto; padding:10px 24px 18px; border-top:1px solid #deebf2; background:#f7fbfd; box-shadow:0 14px 24px rgba(18,57,88,.12); }
+    .kyh-navbar .navbar-menu.active { display:flex; flex-direction:column; }
+    .kyh-navbar .navbar-item { display:flex; flex-direction:column; }
+    .kyh-navbar .navbar-link { min-height:46px; padding:0 12px; font-size:.8rem; }
+    .kyh-navbar .navbar-link::after { right:auto; left:12px; width:34px; }
+    .kyh-navbar .navbar-login-group-mobile { display:flex; flex-direction:column; gap:8px; padding:10px 12px 4px; }
+    .kyh-navbar .navbar-login-group-mobile .nav-login-pill { justify-content:flex-start; width:100%; }
+    .kyh-navbar .navbar-login-group { display:none; }
+    .kyh-nav-tools { margin-right:auto; }
+}
+@media (max-width:520px) {
+    .kyh-brand-inner,.kyh-nav-inner { width:calc(100% - 32px); }
+    .kyh-brand img { width:52px; height:52px; }
+    .kyh-brand-copy strong { font-size:1.05rem; }
+    .kyh-brand-copy small { font-size:.63rem; }
+    .kyh-nav-inner { gap:8px; }
+    .kyh-navbar .navbar-user-name { display:none; }
+}
+
 @media (max-width: 992px) {
     .dashboard-shell,
     .dashboard-shell.sidebar-collapsed {
