@@ -17,10 +17,11 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher') {
 }
 
 $teacher_id = $_SESSION['user_id'];
+$school_id = !empty($_SESSION['school_id']) ? (int)$_SESSION['school_id'] : null;
 
 $classes = $database->fetchAll(
-    "SELECT * FROM classes WHERE teacher_id = ? AND is_active = 1 ORDER BY class_name",
-    [$teacher_id]
+    "SELECT * FROM classes WHERE teacher_id = ? AND is_active = 1 AND (school_id = ? OR (school_id IS NULL AND ? IS NULL)) ORDER BY class_name",
+    [$teacher_id, $school_id, $school_id]
 );
 
 // Handle regenerate code action
@@ -28,8 +29,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     csrf_require();
     $student_id = intval($_POST['student_id']);
     $codeGenerator = new ClaimCodeGenerator();
-    
+
     try {
+        $ownedStudent = $database->fetchOne("SELECT u.user_id FROM users u WHERE u.user_id=? AND u.role='learner' AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=u.school_id AND ce.school_id=u.school_id)))", [$student_id,$school_id,$school_id,$teacher_id]);
+        if (!$ownedStudent) throw new RuntimeException('Learner is outside this school.');
         $new_code = $codeGenerator->regenerateCode($student_id);
         $success = "Claim code regenerated successfully: $new_code";
     } catch (Exception $e) {
@@ -46,14 +49,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $gender = trim($_POST['gender'] ?? '');
     $parent_phone = trim($_POST['parent_phone'] ?? '');
     $is_active = isset($_POST['is_active']) ? 1 : 0;
-    
-    if (!empty($fullname)) {
+
+    $assignedStudent = $database->fetchOne("SELECT u.user_id FROM users u WHERE u.user_id=? AND u.role='learner' AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=u.school_id AND ce.school_id=u.school_id)))", [$student_id,$school_id,$school_id,$teacher_id]);
+    if (!$assignedStudent) {
+        $error = 'This learner is not assigned to your classes.';
+    } elseif (!empty($fullname)) {
         $nameParts = explode(' ', $fullname, 2);
         $first_name = $nameParts[0];
         $last_name = $nameParts[1] ?? '';
-        $sql = "UPDATE users SET first_name = ?, last_name = ?, age = ?, gender = ?, parent_phone = ?, is_active = ? WHERE user_id = ?";
-        $params = [$first_name, $last_name, $age, $gender, $parent_phone, $is_active, $student_id];
-        
+        $sql = "UPDATE users SET first_name = ?, last_name = ?, age = ?, gender = ?, parent_phone = ?, is_active = ? WHERE user_id = ? AND (school_id = ? OR (school_id IS NULL AND ? IS NULL))";
+        $params = [$first_name, $last_name, $age, $gender, $parent_phone, $is_active, $student_id, $school_id, $school_id];
+
         if ($database->execute($sql, $params)) {
             $success = "Learner information updated successfully!";
         } else {
@@ -68,15 +74,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'resend_sms') {
     csrf_require();
     $student_id = intval($_POST['student_id']);
-    
-    $student = $database->fetchOne("SELECT claim_code, parent_phone, first_name FROM users WHERE user_id = ?", [$student_id]);
-    
+
+    $student = $database->fetchOne("SELECT u.claim_code,u.parent_phone,u.first_name FROM users u WHERE u.user_id=? AND u.role='learner' AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=u.school_id AND ce.school_id=u.school_id)))", [$student_id,$school_id,$school_id,$teacher_id]);
+
     if ($student && $student['claim_code'] && $student['parent_phone']) {
         try {
             $smsService = new SmsService();
             $message = "Kona Ya Hisabati: Your child account has been created. Use this claim code to connect your child to your parent dashboard: " . $student['claim_code'];
             $smsResult = $smsService->sendSMS($student['parent_phone'], $message, 'parent_link', 'parent', $student_id);
-            
+
             if ($smsResult['success']) {
                 $response = ['ok' => true, 'message' => 'Message sent'];
             } else {
@@ -89,13 +95,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     } else {
         $response = ['ok' => false, 'message' => 'Student has no claim code or parent phone number'];
     }
-    
+
     if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') {
         header('Content-Type: application/json');
         echo json_encode($response);
         exit;
     }
-    
+
     if ($response['ok']) {
         $success = $response['message'];
     } else {
@@ -108,7 +114,7 @@ $page = max(1, intval($_GET['page'] ?? 1));
 $perPage = 50;
 $offset = ($page - 1) * $perPage;
 
-$totalLearners = $database->fetchOne("SELECT COUNT(*) as c FROM users WHERE role = 'learner'");
+$totalLearners = $database->fetchOne("SELECT COUNT(*) as c FROM users u WHERE role = 'learner' AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=? AND ce.school_id=u.school_id)))", [$school_id,$school_id,$teacher_id,$school_id]);
 $totalRows = (int)($totalLearners['c'] ?? 0);
 $totalPages = max(1, ceil($totalRows / $perPage));
 
@@ -132,18 +138,18 @@ $learners = $database->fetchAll("
                COUNT(*) as total_count
         FROM student_assignments GROUP BY student_id
     ) sa ON sa.student_id = u.user_id
-    WHERE u.role = 'learner'
+    WHERE u.role = 'learner' AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=? AND ce.school_id=u.school_id)))
     ORDER BY u.created_at DESC
     LIMIT $perPage OFFSET $offset
-");
+", [$school_id,$school_id,$teacher_id,$school_id]);
 
 // Fetch learner details if editing
 $editing_learner = null;
 if (isset($_GET['edit'])) {
     $learner_id = intval($_GET['edit']);
     $editing_learner = $database->fetchOne("
-        SELECT * FROM users WHERE user_id = ? AND role = 'learner'
-    ", [$learner_id]);
+        SELECT u.* FROM users u WHERE u.user_id = ? AND role = 'learner' AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=? AND ce.school_id=u.school_id)))
+    ", [$learner_id,$school_id,$school_id,$teacher_id,$school_id]);
 }
 ?>
 <!DOCTYPE html>
@@ -168,7 +174,7 @@ if (isset($_GET['edit'])) {
     include '../php/includes/dashboard-start.php';
     ?>
 
-    
+
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-30 gap-3">
         <div>
             <h1 class="activity-title mb-0">Learners Progress</h1>
@@ -335,15 +341,15 @@ if (isset($_GET['edit'])) {
                                 </td>
                                 <td style="padding: 15px; text-align: center;">
                                     <div style="display: flex; gap: 5px; justify-content: center; flex-wrap: wrap;">
-                                        <button type="button" class="btn-child btn-child-warning" style="min-height: 35px; min-width: 35px; font-size: 0.85rem;" 
-                                                onclick="openEditLearnerModal(<?php echo $learner['user_id']; ?>, 
-                                                    '<?php echo htmlspecialchars($learner['first_name'], ENT_QUOTES); ?>', 
-                                                    '<?php echo htmlspecialchars($learner['last_name'], ENT_QUOTES); ?>', 
-                                                    '<?php echo htmlspecialchars($learner['username'], ENT_QUOTES); ?>', 
-                                                    '<?php echo htmlspecialchars($learner['parent_phone'] ?? '', ENT_QUOTES); ?>', 
+                                        <button type="button" class="btn-child btn-child-warning" style="min-height: 35px; min-width: 35px; font-size: 0.85rem;"
+                                                onclick="openEditLearnerModal(<?php echo $learner['user_id']; ?>,
+                                                    '<?php echo htmlspecialchars($learner['first_name'], ENT_QUOTES); ?>',
+                                                    '<?php echo htmlspecialchars($learner['last_name'], ENT_QUOTES); ?>',
+                                                    '<?php echo htmlspecialchars($learner['username'], ENT_QUOTES); ?>',
+                                                    '<?php echo htmlspecialchars($learner['parent_phone'] ?? '', ENT_QUOTES); ?>',
                                                     <?php echo $learner['is_active'] ? 'true' : 'false'; ?>,
                                                     <?php echo (int)($learner['age'] ?? 0); ?>,
-                                                    '<?php echo htmlspecialchars($learner['gender'] ?? '', ENT_QUOTES); ?>')" 
+                                                    '<?php echo htmlspecialchars($learner['gender'] ?? '', ENT_QUOTES); ?>')"
                                                 title="Edit Learner">
                                             <i class="fas fa-edit"></i>
                                         </button>
@@ -423,7 +429,7 @@ if (isset($_GET['edit'])) {
                         </select>
                     </div>
                     <?php endif; ?>
-                    
+
                     <div class="form-group-child">
                         <label class="form-label-child">FULLNAME *</label>
                         <input type="text" class="form-control-child" name="fullname" required placeholder="e.g. John Doe" autocomplete="off">

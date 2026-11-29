@@ -15,10 +15,11 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher') {
 }
 
 $teacher_id = $_SESSION['user_id'];
+$school_id = !empty($_SESSION['school_id']) ? (int)$_SESSION['school_id'] : null;
 
 $classes = $database->fetchAll(
-    "SELECT * FROM classes WHERE teacher_id = ? AND is_active = 1 ORDER BY class_name",
-    [$teacher_id]
+    "SELECT * FROM classes WHERE teacher_id = ? AND is_active = 1 AND (school_id = ? OR (school_id IS NULL AND ? IS NULL)) ORDER BY class_name",
+    [$teacher_id,$school_id,$school_id]
 );
 
 // Handle template download
@@ -45,6 +46,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['confirm_import']) && isset($_SESSION['import_preview'])) {
         $preview_data = $_SESSION['import_preview'];
         $class_id = !empty($_POST['class_id']) ? intval($_POST['class_id']) : null;
+        if ($class_id && !$database->fetchOne('SELECT class_id FROM classes WHERE class_id=? AND teacher_id=? AND is_active=1 AND (school_id = ? OR (school_id IS NULL AND ? IS NULL))',[$class_id,$teacher_id,$school_id,$school_id])) {
+            http_response_code(403); exit('Class is outside this teacher’s school.');
+        }
 
         $success_count = 0;
         $error_count = 0;
@@ -66,8 +70,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // Check for duplicate name
             $existingName = $database->fetchOne(
-                "SELECT user_id, username FROM users WHERE role = 'learner' AND LOWER(TRIM(first_name)) = LOWER(?) AND LOWER(TRIM(last_name)) = LOWER(?)",
-                [$first_name, $last_name]
+                "SELECT user_id, username FROM users WHERE role = 'learner' AND (school_id = ? OR (school_id IS NULL AND ? IS NULL)) AND LOWER(TRIM(first_name)) = LOWER(?) AND LOWER(TRIM(last_name)) = LOWER(?)",
+                [$school_id,$school_id,$first_name, $last_name]
             );
             if ($existingName) {
                 $error_count++;
@@ -79,7 +83,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (empty($username)) {
                 $maxNum = $database->fetchOne(
                     "SELECT COALESCE(MAX(CAST(SUBSTRING(username, 12) AS UNSIGNED)), 0) + 1
-                     FROM users WHERE role = 'learner' AND username LIKE 'SMART/chil/%'"
+                     FROM users WHERE role = 'learner' AND (school_id = ? OR (school_id IS NULL AND ? IS NULL)) AND username LIKE 'SMART/chil/%'",
+                    [$school_id,$school_id]
                 );
                 $username = 'SMART/chil/' . str_pad((string) $maxNum, 3, '0', STR_PAD_LEFT);
                 $suffix = 0;
@@ -101,16 +106,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $codeGenerator = new ClaimCodeGenerator();
             $claim_code = $codeGenerator->generateCode();
 
-            $sql = "INSERT INTO users (username, password, role, first_name, last_name, phone, parent_phone, claim_code, claim_code_created_at)
-                    VALUES (?, ?, 'learner', ?, ?, ?, ?, ?, NOW())";
-            $student_id = $database->insert($sql, [$username, $hashed_password, $first_name, $last_name, $phone, $parent_phone, $claim_code]);
+            $sql = "INSERT INTO users (username, password, role, school_id, require_password_login, account_origin, first_name, last_name, phone, parent_phone, claim_code, claim_code_created_at)
+                    VALUES (?, ?, 'learner', ?, ?, ?, ?, ?, ?, ?, ?, NOW())";
+            $student_id = $database->insert($sql, [$username, $hashed_password, $school_id, $school_id ? 1 : 0, $school_id ? 'school' : 'legacy', $first_name, $last_name, $phone, $parent_phone, $claim_code]);
 
             if ($student_id) {
                 $access_code = strtoupper(substr(md5(uniqid(mt_rand(), true)), 0, 8));
                 $database->insert("INSERT INTO student_access_codes (student_id, teacher_id, access_code) VALUES (?, ?, ?)", [$student_id, $teacher_id, $access_code]);
+                if ($school_id) $database->insert("INSERT INTO school_memberships (school_id,user_id,membership_role,status) VALUES (?,?,'learner','active')",[$school_id,$student_id]);
 
                 if ($class_id) {
-                    $database->insert("INSERT INTO class_enrollments (class_id, student_id) VALUES (?, ?)", [$class_id, $student_id]);
+                    $database->insert("INSERT INTO class_enrollments (class_id, student_id, school_id) VALUES (?, ?, ?)", [$class_id, $student_id, $school_id]);
                 }
 
                 if (!empty($parent_phone)) {

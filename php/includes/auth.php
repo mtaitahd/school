@@ -19,6 +19,7 @@ function auth_login(array $user): void {
     $_SESSION['last_name'] = $user['last_name'];
     $_SESSION['profile_image'] = $user['profile_image'] ?? '';
     $_SESSION['email'] = $user['email'] ?? '';
+    $_SESSION['school_id'] = isset($user['school_id']) && (int)$user['school_id'] > 0 ? (int)$user['school_id'] : null;
     $_SESSION['_CREATED'] = time();
 }
 
@@ -51,52 +52,52 @@ function auth_display_name(): string {
  */
 function auth_can(string $permission, ?string $resourceType = null, ?int $resourceId = null): bool {
     global $database;
-    
+
     if (!auth_is_logged_in()) {
         return false;
     }
-    
+
     $userId = auth_user_id();
     $role = auth_role();
-    
+
     // Admins have all permissions
-    if ($role === 'admin') {
+    if (in_array($role, ['admin', 'super_admin'], true)) {
         return true;
     }
-    
+
     // Check specific permission in database
-    $sql = "SELECT can_create, can_read, can_update, can_delete 
-            FROM user_permissions 
+    $sql = "SELECT can_create, can_read, can_update, can_delete
+            FROM user_permissions
             WHERE user_id = ? AND permission_name = ?";
     $params = [$userId, $permission];
-    
+
     if ($resourceType) {
         $sql .= " AND (resource_type IS NULL OR resource_type = ?)";
         $params[] = $resourceType;
     }
-    
+
     if ($resourceId) {
         $sql .= " AND (resource_id IS NULL OR resource_id = ?)";
         $params[] = $resourceId;
     }
-    
+
     $permissionRecord = $database->fetchOne($sql, $params);
-    
+
     if ($permissionRecord) {
         // Check if any permission is granted
-        return $permissionRecord['can_create'] || $permissionRecord['can_read'] || 
+        return $permissionRecord['can_create'] || $permissionRecord['can_read'] ||
                $permissionRecord['can_update'] || $permissionRecord['can_delete'];
     }
-    
+
     // Default: teachers can read, parents can read their children's data
     if ($role === 'teacher' && $permission === 'read') {
         return true;
     }
-    
+
     if ($role === 'parent' && $permission === 'read') {
         return true;
     }
-    
+
     return false;
 }
 
@@ -116,37 +117,37 @@ function auth_require_permission(string $permission, ?string $resourceType = nul
  */
 function auth_can_create(string $resourceType, ?int $resourceId = null): bool {
     global $database;
-    
+
     if (!auth_is_logged_in()) {
         return false;
     }
-    
+
     $userId = auth_user_id();
     $role = auth_role();
-    
+
     // Admins can create everything
-    if ($role === 'admin') {
+    if (in_array($role, ['admin', 'super_admin'], true)) {
         return true;
     }
-    
+
     // Teachers can create assignments, classes
     if ($role === 'teacher' && in_array($resourceType, ['assignment', 'class', 'activity'])) {
         return true;
     }
-    
+
     // Check database permission
-    $sql = "SELECT can_create FROM user_permissions 
-            WHERE user_id = ? AND permission_name = 'create' 
+    $sql = "SELECT can_create FROM user_permissions
+            WHERE user_id = ? AND permission_name = 'create'
             AND (resource_type IS NULL OR resource_type = ?)";
     $params = [$userId, $resourceType];
-    
+
     if ($resourceId) {
         $sql .= " AND (resource_id IS NULL OR resource_id = ?)";
         $params[] = $resourceId;
     }
-    
+
     $permissionRecord = $database->fetchOne($sql, $params);
-    
+
     return $permissionRecord && $permissionRecord['can_create'];
 }
 
@@ -155,37 +156,37 @@ function auth_can_create(string $resourceType, ?int $resourceId = null): bool {
  */
 function auth_can_update(string $resourceType, ?int $resourceId = null): bool {
     global $database;
-    
+
     if (!auth_is_logged_in()) {
         return false;
     }
-    
+
     $userId = auth_user_id();
     $role = auth_role();
-    
+
     // Admins can update everything
-    if ($role === 'admin') {
+    if (in_array($role, ['admin', 'super_admin'], true)) {
         return true;
     }
-    
+
     // Teachers can update their own assignments, classes
     if ($role === 'teacher' && in_array($resourceType, ['assignment', 'class'])) {
         return true;
     }
-    
+
     // Check database permission
-    $sql = "SELECT can_update FROM user_permissions 
-            WHERE user_id = ? AND permission_name = 'update' 
+    $sql = "SELECT can_update FROM user_permissions
+            WHERE user_id = ? AND permission_name = 'update'
             AND (resource_type IS NULL OR resource_type = ?)";
     $params = [$userId, $resourceType];
-    
+
     if ($resourceId) {
         $sql .= " AND (resource_id IS NULL OR resource_id = ?)";
         $params[] = $resourceId;
     }
-    
+
     $permissionRecord = $database->fetchOne($sql, $params);
-    
+
     return $permissionRecord && $permissionRecord['can_update'];
 }
 
@@ -194,37 +195,37 @@ function auth_can_update(string $resourceType, ?int $resourceId = null): bool {
  */
 function auth_can_delete(string $resourceType, ?int $resourceId = null): bool {
     global $database;
-    
+
     if (!auth_is_logged_in()) {
         return false;
     }
-    
+
     $userId = auth_user_id();
     $role = auth_role();
-    
+
     // Admins can delete everything
-    if ($role === 'admin') {
+    if (in_array($role, ['admin', 'super_admin'], true)) {
         return true;
     }
-    
+
     // Teachers can delete their own assignments
     if ($role === 'teacher' && $resourceType === 'assignment') {
         return true;
     }
-    
+
     // Check database permission
-    $sql = "SELECT can_delete FROM user_permissions 
-            WHERE user_id = ? AND permission_name = 'delete' 
+    $sql = "SELECT can_delete FROM user_permissions
+            WHERE user_id = ? AND permission_name = 'delete'
             AND (resource_type IS NULL OR resource_type = ?)";
     $params = [$userId, $resourceType];
-    
+
     if ($resourceId) {
         $sql .= " AND (resource_id IS NULL OR resource_id = ?)";
         $params[] = $resourceId;
     }
-    
+
     $permissionRecord = $database->fetchOne($sql, $params);
-    
+
     return $permissionRecord && $permissionRecord['can_delete'];
 }
 
@@ -233,9 +234,9 @@ function auth_can_delete(string $resourceType, ?int $resourceId = null): bool {
  */
 function auth_init_permissions(int $userId, string $role): void {
     global $database;
-    
+
     $permissions = [];
-    
+
     switch ($role) {
         case 'admin':
             $permissions = [
@@ -245,7 +246,7 @@ function auth_init_permissions(int $userId, string $role): void {
                 ['permission_name' => 'delete', 'can_create' => 1, 'can_read' => 1, 'can_update' => 1, 'can_delete' => 1],
             ];
             break;
-            
+
         case 'teacher':
             $permissions = [
                 ['permission_name' => 'create', 'resource_type' => 'assignment', 'can_create' => 1, 'can_read' => 1, 'can_update' => 1, 'can_delete' => 1],
@@ -255,22 +256,22 @@ function auth_init_permissions(int $userId, string $role): void {
                 ['permission_name' => 'delete', 'resource_type' => 'assignment', 'can_create' => 0, 'can_read' => 0, 'can_update' => 0, 'can_delete' => 1],
             ];
             break;
-            
+
         case 'parent':
             $permissions = [
                 ['permission_name' => 'read', 'can_create' => 0, 'can_read' => 1, 'can_update' => 0, 'can_delete' => 0],
             ];
             break;
-            
+
         case 'learner':
             $permissions = [
                 ['permission_name' => 'read', 'can_create' => 0, 'can_read' => 1, 'can_update' => 0, 'can_delete' => 0],
             ];
             break;
     }
-    
+
     foreach ($permissions as $perm) {
-        $sql = "INSERT INTO user_permissions (user_id, permission_name, resource_type, can_create, can_read, can_update, can_delete) 
+        $sql = "INSERT INTO user_permissions (user_id, permission_name, resource_type, can_create, can_read, can_update, can_delete)
                 VALUES (?, ?, ?, ?, ?, ?, ?)";
         $database->execute($sql, [
             $userId,

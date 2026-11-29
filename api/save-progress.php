@@ -33,6 +33,7 @@ if (empty($input['_csrf_token']) && empty($_POST['_csrf_token'])) {
 }
 
 $user_id = (int) $_SESSION['user_id'];
+$school_id = !empty($_SESSION['school_id']) ? (int) $_SESSION['school_id'] : null;
 $activity_id = (int) ($input['activity_id'] ?? 0);
 $score = min(100, max(0, (int) ($input['score'] ?? 0)));
 $completed = !empty($input['completed']) ? 1 : 0;
@@ -51,16 +52,16 @@ $existing = $database->fetchOne(
 
 if ($existing) {
     $database->execute(
-        "UPDATE progress SET score = GREATEST(score, ?), attempts = attempts + 1, completed = GREATEST(completed, ?),
+        "UPDATE progress SET school_id = ?, score = GREATEST(score, ?), attempts = attempts + 1, completed = GREATEST(completed, ?),
          stars_earned = GREATEST(stars_earned, ?), completed_at = IF(? = 1 AND completed_at IS NULL, NOW(), completed_at),
          last_attempt_at = NOW() WHERE progress_id = ?",
-        [$score, $completed, $stars, $completed, $existing['progress_id']]
+        [$school_id, $score, $completed, $stars, $completed, $existing['progress_id']]
     );
 } else {
     $database->insert(
-        "INSERT INTO progress (user_id, activity_id, score, attempts, completed, stars_earned, completed_at)
-         VALUES (?, ?, ?, 1, ?, ?, IF(? = 1, NOW(), NULL))",
-        [$user_id, $activity_id, $score, $completed, $stars, $completed]
+        "INSERT INTO progress (user_id, activity_id, school_id, score, attempts, completed, stars_earned, completed_at)
+         VALUES (?, ?, ?, ?, 1, ?, ?, IF(? = 1, NOW(), NULL))",
+        [$user_id, $activity_id, $school_id, $score, $completed, $stars, $completed]
     );
 }
 

@@ -13,6 +13,8 @@ if (isset($_SESSION['user_id'])) {
     $role = $_SESSION['role'];
     if ($role === 'admin') {
         header('Location: dashboard');
+    } elseif ($role === 'super_admin') {
+        header('Location: ../super-admin/dashboard.php');
     } else {
         header('Location: ../index');
     }
@@ -34,14 +36,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         // Check database for admin user
         $user = $database->fetchOne(
-            "SELECT * FROM users WHERE LOWER(username) = LOWER(?) AND role = 'admin' AND is_active = 1",
+            "SELECT * FROM users WHERE LOWER(username) = LOWER(?) AND role IN ('admin','super_admin') AND is_active = 1",
             [$username]
         );
 
         if ($user && password_verify($password, $user['password'])) {
             sec_clear_login_rate_limit($username);
             auth_login($user);
-            header('Location: dashboard');
+            header('Location: ' . ($user['role'] === 'super_admin' ? '../super-admin/dashboard.php' : 'dashboard'));
             exit;
         } else {
             $error = 'Invalid username or password.';

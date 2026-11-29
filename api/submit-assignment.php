@@ -25,6 +25,7 @@ if (!csrf_verify($token)) {
 }
 
 $studentId = (int) $_SESSION['user_id'];
+$schoolId = !empty($_SESSION['school_id']) ? (int) $_SESSION['school_id'] : null;
 $studentAssignmentId = (int) ($input['student_assignment_id'] ?? 0);
 $submissionType = $input['submission_type'] ?? 'manual'; // manual | automatic | time_expired
 
@@ -100,8 +101,8 @@ if ($sa['activity_id']) {
     );
     if ($existing) {
         $database->execute(
-            "UPDATE progress SET completed = 1, last_attempt_at = NOW() WHERE progress_id = ?",
-            [$existing['progress_id']]
+            "UPDATE progress SET school_id = ?, completed = 1, last_attempt_at = NOW() WHERE progress_id = ?",
+            [$schoolId, $existing['progress_id']]
         );
     }
 }

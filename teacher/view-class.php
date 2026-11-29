@@ -13,14 +13,15 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher') {
 }
 
 $teacher_id = $_SESSION['user_id'];
+$school_id = !empty($_SESSION['school_id']) ? (int)$_SESSION['school_id'] : null;
 
 // Get class ID
 $class_id = isset($_GET['class_id']) ? intval($_GET['class_id']) : 0;
 
 // Fetch class details
 $class = $database->fetchOne("
-    SELECT * FROM classes WHERE class_id = ? AND teacher_id = ?
-", [$class_id, $teacher_id]);
+    SELECT * FROM classes WHERE class_id = ? AND teacher_id = ? AND (school_id = ? OR (school_id IS NULL AND ? IS NULL))
+", [$class_id, $teacher_id, $school_id, $school_id]);
 
 if (!$class) {
     header('Location: manage-classes');
@@ -31,23 +32,23 @@ if (!$class) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add_student') {
     csrf_require();
     $student_id = intval($_POST['student_id']);
-    
+
     // Check if student exists
-    $student = $database->fetchOne("SELECT * FROM users WHERE user_id = ? AND role = 'learner'", [$student_id]);
-    
+    $student = $database->fetchOne("SELECT * FROM users WHERE user_id = ? AND role = 'learner' AND (school_id = ? OR (school_id IS NULL AND account_origin='legacy' AND ? IS NULL))", [$student_id,$school_id,$school_id]);
+
     if ($student) {
         // Generate unique access code
         $access_code = generateAccessCode();
-        
+
         // Enroll student in class
-        $sql = "INSERT INTO class_enrollments (class_id, student_id) VALUES (?, ?)";
-        $enrolled = $database->insert($sql, [$class_id, $student_id]);
-        
+        $sql = "INSERT INTO class_enrollments (class_id, student_id, school_id) VALUES (?, ?, ?)";
+        $enrolled = $database->insert($sql, [$class_id, $student_id, $school_id]);
+
         if ($enrolled) {
             // Create access code
             $sql = "INSERT INTO student_access_codes (student_id, teacher_id, access_code) VALUES (?, ?, ?)";
             $database->insert($sql, [$student_id, $teacher_id, $access_code]);
-            
+
             $success = "Student added successfully! Access Code: $access_code";
         } else {
             $error = "Student is already enrolled in this class.";
@@ -59,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 
 // Fetch enrolled students
 $students = $database->fetchAll("
-    SELECT u.*, 
+    SELECT u.*,
            sac.access_code,
            sac.expires_at,
            (SELECT COUNT(*) FROM progress p WHERE p.user_id = u.user_id AND p.completed = 1) as completed_activities,
@@ -67,19 +68,19 @@ $students = $database->fetchAll("
     FROM users u
     JOIN class_enrollments ce ON u.user_id = ce.student_id
     LEFT JOIN student_access_codes sac ON u.user_id = sac.student_id AND sac.teacher_id = ?
-    WHERE ce.class_id = ? AND u.role = 'learner'
+    WHERE ce.class_id = ? AND u.role = 'learner' AND (u.school_id = ? OR (u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL)) AND (ce.school_id = ? OR (ce.school_id IS NULL AND ? IS NULL))
     ORDER BY u.created_at DESC
-", [$teacher_id, $class_id]);
+", [$teacher_id, $class_id, $school_id, $school_id, $school_id, $school_id]);
 
 // Fetch available students (not enrolled in this class)
 $available_students = $database->fetchAll("
     SELECT u.* FROM users u
-    WHERE u.role = 'learner' 
+    WHERE u.role = 'learner' AND (u.school_id = ? OR (u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL))
     AND u.user_id NOT IN (
-        SELECT ce.student_id FROM class_enrollments ce WHERE ce.class_id = ?
+    SELECT ce.student_id FROM class_enrollments ce WHERE ce.class_id = ? AND (ce.school_id = ? OR (ce.school_id IS NULL AND ? IS NULL))
     )
     ORDER BY u.created_at DESC
-", [$class_id]);
+", [$school_id, $school_id, $class_id, $school_id, $school_id]);
 
 // Helper function to generate access code
 function generateAccessCode() {
@@ -145,7 +146,7 @@ function generateAccessCode() {
                     <option value="">-- Select a student --</option>
                     <?php foreach ($available_students as $student): ?>
                         <option value="<?php echo $student['user_id']; ?>">
-                            <?php echo htmlspecialchars($student['first_name'] . ' ' . $student['last_name']); ?> 
+                            <?php echo htmlspecialchars($student['first_name'] . ' ' . $student['last_name']); ?>
                             (<?php echo htmlspecialchars($student['username']); ?>)
                         </option>
                     <?php endforeach; ?>

@@ -15,6 +15,7 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher') {
 }
 
 $teacher_id = $_SESSION['user_id'];
+$school_id = !empty($_SESSION['school_id']) ? (int)$_SESSION['school_id'] : null;
 
 // Handle form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -26,26 +27,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $due_date = !empty($_POST['due_date']) ? $_POST['due_date'] : null;
     $points = !empty($_POST['points']) ? (int)$_POST['points'] : null;
     $is_published = isset($_POST['is_published']) ? 1 : 0;
-    
+
     if (!empty($title) && !empty($assignment_type)) {
+        if ($class_id) {
+            $ownedClass = $database->fetchOne('SELECT class_id FROM classes WHERE class_id=? AND teacher_id=? AND is_active=1 AND (school_id = ? OR (school_id IS NULL AND ? IS NULL))', [$class_id,$teacher_id,$school_id,$school_id]);
+            if (!$ownedClass) { http_response_code(403); exit('Class is not available to this teacher.'); }
+        }
         // Insert new assignment into database
         $assignment_id = $database->insert(
-            "INSERT INTO assignments (teacher_id, class_id, title, description, assignment_type, due_date, points, is_published, created_at) 
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())",
-            [$teacher_id, $class_id, $title, $description, $assignment_type, $due_date, $points, $is_published]
+            "INSERT INTO assignments (teacher_id, class_id, title, description, assignment_type, due_date, points, is_published, school_id, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())",
+            [$teacher_id, $class_id, $title, $description, $assignment_type, $due_date, $points, $is_published, $school_id]
         );
-        
+
         if ($assignment_id) {
             // Link assignment to students in the selected class
             if ($class_id) {
                 $students = $database->fetchAll(
-                    "SELECT student_id FROM class_enrollments WHERE class_id = ?",
-                    [$class_id]
+                    "SELECT ce.student_id FROM class_enrollments ce JOIN users u ON u.user_id=ce.student_id WHERE ce.class_id = ? AND (ce.school_id = ? OR (ce.school_id IS NULL AND ? IS NULL)) AND (u.school_id = ? OR (u.school_id IS NULL AND ? IS NULL))",
+                    [$class_id, $school_id, $school_id, $school_id, $school_id]
                 );
                 foreach ($students as $student) {
                     $database->insert(
-                        "INSERT INTO student_assignments (assignment_id, student_id) VALUES (?, ?)",
-                        [$assignment_id, $student['student_id']]
+                        "INSERT INTO student_assignments (assignment_id, student_id, school_id) VALUES (?, ?, ?)",
+                        [$assignment_id, $student['student_id'], $school_id]
                     );
                 }
             }
@@ -61,11 +66,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Fetch teacher's classes
 $classes = $database->fetchAll("
-    SELECT class_id, class_name, grade_level 
-    FROM classes 
-    WHERE teacher_id = ? AND is_active = 1
+    SELECT class_id, class_name, grade_level
+    FROM classes
+    WHERE teacher_id = ? AND is_active = 1 AND (school_id = ? OR (school_id IS NULL AND ? IS NULL))
     ORDER BY class_name ASC
-", [$teacher_id]);
+", [$teacher_id, $school_id, $school_id]);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -105,10 +110,10 @@ $classes = $database->fetchAll("
                 <label for="title" class="form-label" style="font-weight: 600; color: var(--text-dark);">
                     <i class="fas fa-heading" style="margin-right: 8px;"></i>Assignment Title *
                 </label>
-                <input type="text" 
-                       class="form-control" 
-                       id="title" 
-                       name="title" 
+                <input type="text"
+                       class="form-control"
+                       id="title"
+                       name="title"
                        placeholder="e.g. Counting Practice 1-10"
                        required
                        style="padding: 12px; border: 2px solid var(--border-color); border-radius: 8px;">
@@ -118,9 +123,9 @@ $classes = $database->fetchAll("
                 <label for="class_id" class="form-label" style="font-weight: 600; color: var(--text-dark);">
                     <i class="fas fa-users" style="margin-right: 8px;"></i>Assign to Class (Optional)
                 </label>
-                <select class="form-select" 
-                        id="class_id" 
-                        name="class_id" 
+                <select class="form-select"
+                        id="class_id"
+                        name="class_id"
                         style="padding: 12px; border: 2px solid var(--border-color); border-radius: 8px;">
                     <option value="">-- All Classes / Individual Assignment --</option>
                     <?php foreach ($classes as $class): ?>
@@ -135,9 +140,9 @@ $classes = $database->fetchAll("
                 <label for="assignment_type" class="form-label" style="font-weight: 600; color: var(--text-dark);">
                     <i class="fas fa-tag" style="margin-right: 8px;"></i>Assignment Type *
                 </label>
-                <select class="form-select" 
-                        id="assignment_type" 
-                        name="assignment_type" 
+                <select class="form-select"
+                        id="assignment_type"
+                        name="assignment_type"
                         required
                         style="padding: 12px; border: 2px solid var(--border-color); border-radius: 8px;">
                     <option value="">-- Select Type --</option>
@@ -152,9 +157,9 @@ $classes = $database->fetchAll("
                 <label for="description" class="form-label" style="font-weight: 600; color: var(--text-dark);">
                     <i class="fas fa-align-left" style="margin-right: 8px;"></i>Description
                 </label>
-                <textarea class="form-control" 
-                          id="description" 
-                          name="description" 
+                <textarea class="form-control"
+                          id="description"
+                          name="description"
                           rows="4"
                           placeholder="Provide detailed instructions for this assignment..."
                           style="padding: 12px; border: 2px solid var(--border-color); border-radius: 8px;"></textarea>
@@ -165,20 +170,20 @@ $classes = $database->fetchAll("
                     <label for="due_date" class="form-label" style="font-weight: 600; color: var(--text-dark);">
                         <i class="fas fa-calendar" style="margin-right: 8px;"></i>Due Date
                     </label>
-                    <input type="datetime-local" 
-                           class="form-control" 
-                           id="due_date" 
-                           name="due_date" 
+                    <input type="datetime-local"
+                           class="form-control"
+                           id="due_date"
+                           name="due_date"
                            style="padding: 12px; border: 2px solid var(--border-color); border-radius: 8px;">
                 </div>
                 <div class="col-child-2">
                     <label for="points" class="form-label" style="font-weight: 600; color: var(--text-dark);">
                         <i class="fas fa-star" style="margin-right: 8px;"></i>Points
                     </label>
-                    <input type="number" 
-                           class="form-control" 
-                           id="points" 
-                           name="points" 
+                    <input type="number"
+                           class="form-control"
+                           id="points"
+                           name="points"
                            placeholder="e.g. 100"
                            min="0"
                            style="padding: 12px; border: 2px solid var(--border-color); border-radius: 8px;">
@@ -194,14 +199,14 @@ $classes = $database->fetchAll("
             </div>
 
             <div class="d-flex gap-10 mt-30">
-                <button type="button" 
-                        class="btn-child btn-child-secondary" 
+                <button type="button"
+                        class="btn-child btn-child-secondary"
                         onclick="window.location.href='dashboard'"
                         style="flex: 1; padding: 12px 24px; font-size: 16px;">
                     <i class="fas fa-times" style="margin-right: 8px;"></i>Cancel
                 </button>
-                <button type="submit" 
-                        class="btn-child btn-child-primary" 
+                <button type="submit"
+                        class="btn-child btn-child-primary"
                         style="flex: 1; padding: 12px 24px; font-size: 16px;">
                     <i class="fas fa-plus-circle" style="margin-right: 8px;"></i>Create Assignment
                 </button>

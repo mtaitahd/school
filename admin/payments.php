@@ -6,7 +6,7 @@ require_once __DIR__ . '/../php/includes/auth.php';
 require_once __DIR__ . '/../php/includes/csrf.php';
 require_once __DIR__ . '/../php/includes/payment.php';
 
-auth_require_role(['admin'], '../index.php');
+auth_require_role(['admin', 'super_admin'], '../index.php');
 
 // Handle manual payment approval/rejection
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {

@@ -3,7 +3,7 @@ session_start();
 require_once __DIR__ . '/../php/db_connection.php';
 
 // Check if user is logged in and is admin
-if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
+if (!isset($_SESSION['user_id']) || !in_array($_SESSION['role'] ?? '', ['admin', 'super_admin'], true)) {
     header('Location: index');
     exit;
 }
@@ -49,6 +49,9 @@ $lang_page = 'dashboard.php';
             <h1 class="h3 mb-0 text-gray-800" style="font-family:'Poppins',sans-serif;font-weight:700;">Dashboard</h1>
             <a href="users" class="btn btn-primary" style="background:var(--primary-blue);border:none;border-radius:50px;padding:8px 22px;font-family:'Poppins',sans-serif;font-weight:600;font-size:0.85rem;text-decoration:none;">
                 <i class="fas fa-user-plus me-2"></i>Manage Users
+            </a>
+            <a href="schools.php" class="btn btn-outline-primary" style="border-radius:50px;padding:8px 22px;font-family:'Poppins',sans-serif;font-weight:600;font-size:0.85rem;text-decoration:none;">
+                <i class="fas fa-school me-2"></i>Manage Schools
             </a>
         </div>
 

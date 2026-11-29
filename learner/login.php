@@ -32,8 +32,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         );
 
         if ($learner) {
+            $schoolReady = true;
+            if (!empty($learner['school_id'])) {
+                $schoolReady = (bool)$database->fetchOne("SELECT m.membership_id FROM school_memberships m JOIN schools s ON s.school_id=m.school_id WHERE m.user_id=? AND m.school_id=? AND m.membership_role='learner' AND m.status='active' AND s.status='active'", [$learner['user_id'],$learner['school_id']]);
+            }
+            if (!$schoolReady) {
+                $error = 'This school account is currently unavailable. Ask your school administrator for help.';
+            } elseif (!empty($learner['require_password_login']) && !password_verify((string)($_POST['password'] ?? ''), $learner['password'])) {
+                $error = 'Please enter the correct password for this learner account.';
+            }
             // Bypass subscription check if payment is disabled
-            if (is_payment_enabled()) {
+            if (empty($error) && is_payment_enabled() && ($learner['account_origin'] ?? 'legacy') !== 'independent') {
                 require_once __DIR__ . '/../php/includes/SubscriptionMiddleware.php';
                 $trialInfo = SubscriptionMiddleware::getLearnerTrialInfo((int) $learner['user_id']);
                 if (!$trialInfo['is_active']) {
@@ -50,6 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['last_name'] = $learner['last_name'];
                 $_SESSION['profile_image'] = $learner['profile_image'] ?? '';
                 $_SESSION['email'] = $learner['email'] ?? '';
+                $_SESSION['school_id'] = !empty($learner['school_id']) ? (int)$learner['school_id'] : null;
                 $_SESSION['_CREATED'] = time();
 
                 header('Location: dashboard');
@@ -102,6 +112,14 @@ include '../php/includes/auth-split-start.php';
                                required
                                autocomplete="username"
                                value="<?php echo htmlspecialchars($_POST['username'] ?? ($_GET['username'] ?? '')); ?>">
+                    </div>
+                </div>
+
+                <div class="form-group-child">
+                    <label class="form-label-child" for="password">Password <small>(required for new accounts)</small></label>
+                    <div class="auth-input-wrap">
+                        <span class="auth-input-icon" aria-hidden="true"><i class="fas fa-lock"></i></span>
+                        <input type="password" class="form-control-child auth-input" id="password" name="password" autocomplete="current-password">
                     </div>
                 </div>
 

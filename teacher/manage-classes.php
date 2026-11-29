@@ -13,6 +13,7 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher') {
 }
 
 $teacher_id = $_SESSION['user_id'];
+$school_id = !empty($_SESSION['school_id']) ? (int)$_SESSION['school_id'] : null;
 
 // Handle form submissions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -24,18 +25,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $class_description = trim($_POST['class_description']);
             $grade_level = trim($_POST['grade_level']);
             $academic_year = trim($_POST['academic_year']);
-            
-            $sql = "INSERT INTO classes (teacher_id, class_name, class_description, grade_level, academic_year) 
-                    VALUES (?, ?, ?, ?, ?)";
-            $params = [$teacher_id, $class_name, $class_description, $grade_level, $academic_year];
-            
+
+            $sql = "INSERT INTO classes (teacher_id, class_name, class_description, grade_level, academic_year, school_id)
+                    VALUES (?, ?, ?, ?, ?, ?)";
+            $params = [$teacher_id, $class_name, $class_description, $grade_level, $academic_year, $school_id];
+
             if ($database->insert($sql, $params)) {
                 $success = "Class created successfully!";
             } else {
                 $error = "Failed to create class.";
             }
         }
-        
+
         // Update class
         if ($_POST['action'] === 'update') {
             $class_id = intval($_POST['class_id']);
@@ -44,25 +45,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $grade_level = trim($_POST['grade_level']);
             $academic_year = trim($_POST['academic_year']);
             $is_active = isset($_POST['is_active']) ? 1 : 0;
-            
-            $sql = "UPDATE classes SET class_name = ?, class_description = ?, grade_level = ?, 
-                    academic_year = ?, is_active = ? WHERE class_id = ? AND teacher_id = ?";
-            $params = [$class_name, $class_description, $grade_level, $academic_year, $is_active, $class_id, $teacher_id];
-            
+
+            $sql = "UPDATE classes SET class_name = ?, class_description = ?, grade_level = ?,
+                    academic_year = ?, is_active = ? WHERE class_id = ? AND teacher_id = ? AND (school_id = ? OR (school_id IS NULL AND ? IS NULL))";
+            $params = [$class_name, $class_description, $grade_level, $academic_year, $is_active, $class_id, $teacher_id, $school_id, $school_id];
+
             if ($database->execute($sql, $params)) {
                 $success = "Class updated successfully!";
             } else {
                 $error = "Failed to update class.";
             }
         }
-        
+
         // Delete class
         if ($_POST['action'] === 'delete') {
             $class_id = intval($_POST['class_id']);
-            
-            $sql = "DELETE FROM classes WHERE class_id = ? AND teacher_id = ?";
-            $params = [$class_id, $teacher_id];
-            
+
+            $sql = "DELETE FROM classes WHERE class_id = ? AND teacher_id = ? AND (school_id = ? OR (school_id IS NULL AND ? IS NULL))";
+            $params = [$class_id, $teacher_id, $school_id, $school_id];
+
             if ($database->execute($sql, $params)) {
                 $success = "Class deleted successfully!";
             } else {
@@ -74,12 +75,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Fetch all classes for this teacher
 $classes = $database->fetchAll("
-    SELECT c.*, 
+    SELECT c.*,
            (SELECT COUNT(*) FROM class_enrollments ce WHERE ce.class_id = c.class_id) as student_count
     FROM classes c
-    WHERE c.teacher_id = ?
+    WHERE c.teacher_id = ? AND (c.school_id = ? OR (c.school_id IS NULL AND ? IS NULL))
     ORDER BY c.created_at DESC
-", [$teacher_id]);
+", [$teacher_id, $school_id, $school_id]);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -205,7 +206,7 @@ $classes = $database->fetchAll("
                                 </p>
                             </div>
                             <div style="display: flex; gap: 10px;">
-                                <a href="view-class?class_id=<?php echo $class['class_id']; ?>" 
+                                <a href="view-class?class_id=<?php echo $class['class_id']; ?>"
                                    class="btn-child btn-child-info" style="min-height: 40px; min-width: 40px;">
                                     <i class="fas fa-eye"></i>
                                 </a>

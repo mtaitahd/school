@@ -8,7 +8,7 @@ require_once __DIR__ . '/../php/includes/subscription.php';
 
 sec_require_rate_limit();
 
-auth_require_role(['admin'], 'index');
+auth_require_role(['admin', 'super_admin'], 'index');
 
 header('Content-Type: application/json');
 
@@ -45,9 +45,10 @@ switch ($action) {
         if ($username === '' || $first_name === '' || $last_name === '' || $password === '') {
             json_err('All required fields must be filled.');
         }
-        if (!in_array($role, ['admin', 'teacher', 'parent', 'learner'], true)) {
+        if (!in_array($role, ['admin', 'super_admin', 'teacher', 'parent', 'learner'], true)) {
             json_err('Invalid role.');
         }
+        if ($role === 'super_admin' && !in_array(auth_role(), ['admin', 'super_admin'], true)) json_err('Only a platform administrator can create another Super Admin.');
         if ($database->fetchOne('SELECT user_id FROM users WHERE LOWER(username) = LOWER(?)', [$username])) {
             json_err('Username already exists.');
         }
@@ -74,7 +75,8 @@ switch ($action) {
         }
         $params = [$first_name, $last_name, $email ?: null, $is_active];
         $sql = 'UPDATE users SET first_name = ?, last_name = ?, email = ?, is_active = ?';
-        if ($role && in_array($role, ['admin', 'teacher', 'parent', 'learner'], true) && $user_id !== $admin_id) {
+        if ($role && in_array($role, ['admin', 'super_admin', 'teacher', 'parent', 'learner'], true) && $user_id !== $admin_id) {
+            if (($role === 'super_admin' || auth_role() === 'super_admin') && !in_array(auth_role(), ['admin', 'super_admin'], true)) json_err('Only a platform administrator can change Super Admin privileges.');
             $sql .= ', role = ?';
             $params[] = $role;
         }

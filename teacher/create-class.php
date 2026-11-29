@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../php/includes/session.php';
+require_once __DIR__ . '/../php/includes/auth.php';
 require_once __DIR__ . '/../php/includes/security.php';
 require_once __DIR__ . '/../php/includes/csrf.php';
 require_once __DIR__ . '/../php/db_connection.php';
@@ -19,15 +20,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $grade_level = trim($_POST['grade_level'] ?? '');
     $academic_year = trim($_POST['academic_year'] ?? '2026');
     $teacher_id = $_SESSION['user_id'];
-    
+    $school_id = !empty($_SESSION['school_id']) ? (int)$_SESSION['school_id'] : null;
+
     if (!empty($class_name) && !empty($grade_level)) {
         // Insert new class into database
         $result = $database->execute(
-            "INSERT INTO classes (class_name, grade_level, academic_year, teacher_id, created_at) 
-             VALUES (?, ?, ?, ?, NOW())",
-            [$class_name, $grade_level, $academic_year, $teacher_id]
+            "INSERT INTO classes (class_name, grade_level, academic_year, teacher_id, school_id, created_at) VALUES (?, ?, ?, ?, ?, NOW())",
+            [$class_name, $grade_level, $academic_year, $teacher_id, $school_id]
         );
-        
+
         if ($result) {
             header('Location: dashboard?success=class_created');
             exit;
@@ -78,10 +79,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <label for="class_name" class="form-label-child">
                         <i class="fas fa-users me-2"></i>Class Name
                     </label>
-                    <input type="text" 
-                           class="form-control-child" 
-                           id="class_name" 
-                           name="class_name" 
+                    <input type="text"
+                           class="form-control-child"
+                           id="class_name"
+                           name="class_name"
                            placeholder="e.g. Standard One A"
                            required>
                     <small style="color: var(--text-light);">Example: Standard One A, Standard Two B, etc.</small>
@@ -91,9 +92,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <label for="grade_level" class="form-label-child">
                         <i class="fas fa-layer-group me-2"></i>Select Grade Level
                     </label>
-                    <select class="form-control-child" 
-                            id="grade_level" 
-                            name="grade_level" 
+                    <select class="form-control-child"
+                            id="grade_level"
+                            name="grade_level"
                             required>
                         <option value="">-- Select Grade Level --</option>
                         <option value="Pre-Primary 1">Pre-Primary 1</option>
@@ -107,10 +108,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <label for="academic_year" class="form-label-child">
                         <i class="fas fa-calendar me-2"></i>Academic Year
                     </label>
-                    <input type="number" 
-                           class="form-control-child" 
-                           id="academic_year" 
-                           name="academic_year" 
+                    <input type="number"
+                           class="form-control-child"
+                           id="academic_year"
+                           name="academic_year"
                            value="2026"
                            min="2024"
                            max="2030"
@@ -118,12 +119,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
 
                 <div class="text-center mt-30">
-                    <button type="button" 
-                            class="btn-child btn-child-secondary" 
+                    <button type="button"
+                            class="btn-child btn-child-secondary"
                             onclick="window.location.href='dashboard'">
                         <i class="fas fa-times me-2"></i>Cancel
                     </button>
-                    <button type="submit" 
+                    <button type="submit"
                             class="btn-child btn-child-primary">
                         <i class="fas fa-plus-circle me-2"></i>Create Class
                     </button>

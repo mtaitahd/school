@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once __DIR__ . '/../php/includes/session.php';
+require_once __DIR__ . '/../php/includes/auth.php';
 require_once __DIR__ . '/../php/db_connection.php';
 
 // Check if user is logged in and is a teacher
@@ -11,27 +12,40 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher') {
 // Fetch teacher's assigned learners (children whose parent_id is linked to this teacher)
 // For now, we'll show all learners
 $learners = $database->fetchAll("
-    SELECT u.*, 
+    SELECT u.*,
            (SELECT COUNT(*) FROM progress p WHERE p.user_id = u.user_id AND p.completed = 1) as completed_activities,
            (SELECT SUM(p.stars_earned) FROM progress p WHERE p.user_id = u.user_id) as total_stars,
            (SELECT COUNT(*) FROM student_assignments sa JOIN assignments a ON sa.assignment_id = a.assignment_id WHERE sa.student_id = u.user_id AND a.teacher_id = ? AND sa.status = 'completed') as completed_assignments,
            (SELECT COUNT(*) FROM student_assignments sa JOIN assignments a ON sa.assignment_id = a.assignment_id WHERE sa.student_id = u.user_id AND a.teacher_id = ? AND sa.status IN ('pending','in_progress')) as pending_assignments
-    FROM users u 
-    WHERE u.role = 'learner' 
+    FROM users u
+    WHERE u.role = 'learner' AND (
+        (u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR
+        (u.school_id = ? AND EXISTS (
+            SELECT 1 FROM class_enrollments ce JOIN classes tc ON tc.class_id = ce.class_id
+            WHERE ce.student_id = u.user_id AND tc.teacher_id = ? AND tc.school_id = ? AND ce.school_id = ?
+        ))
+    )
     ORDER BY u.created_at DESC
-", [$_SESSION['user_id'], $_SESSION['user_id']]);
+", [$_SESSION['user_id'], $_SESSION['user_id'], $_SESSION['school_id'] ?? null, $_SESSION['school_id'] ?? null, $_SESSION['user_id'], $_SESSION['school_id'] ?? null, $_SESSION['school_id'] ?? null]);
 
 // Fetch module statistics
 $module_stats = $database->fetchAll("
-    SELECT m.module_name, 
+    SELECT m.module_name,
            COUNT(DISTINCT p.user_id) as active_learners,
            AVG(p.score) as avg_score
     FROM modules m
     LEFT JOIN activities a ON m.module_id = a.module_id
     LEFT JOIN progress p ON a.activity_id = p.activity_id
-    WHERE m.is_active = 1
+    LEFT JOIN users pu ON pu.user_id = p.user_id
+    WHERE m.is_active = 1 AND (
+        (pu.school_id IS NULL AND pu.account_origin='legacy' AND ? IS NULL) OR
+        (pu.school_id = ? AND EXISTS (
+            SELECT 1 FROM class_enrollments ce JOIN classes tc ON tc.class_id=ce.class_id
+            WHERE ce.student_id=pu.user_id AND tc.teacher_id=? AND tc.school_id=?
+        ))
+    )
     GROUP BY m.module_id, m.module_name
-");
+", [$_SESSION['school_id'] ?? null, $_SESSION['school_id'] ?? null, $_SESSION['user_id'], $_SESSION['school_id'] ?? null]);
 
 // Fetch recent activity
 $recent_activity = $database->fetchAll("
@@ -40,9 +54,15 @@ $recent_activity = $database->fetchAll("
     JOIN users u ON p.user_id = u.user_id
     JOIN activities a ON p.activity_id = a.activity_id
     JOIN modules m ON a.module_id = m.module_id
+    WHERE (u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (
+        u.school_id = ? AND EXISTS (
+            SELECT 1 FROM class_enrollments ce JOIN classes tc ON tc.class_id=ce.class_id
+            WHERE ce.student_id=u.user_id AND tc.teacher_id=? AND tc.school_id=?
+        )
+    )
     ORDER BY p.last_attempt_at DESC
     LIMIT 10
-");
+", [$_SESSION['school_id'] ?? null, $_SESSION['school_id'] ?? null, $_SESSION['user_id'], $_SESSION['school_id'] ?? null]);
 
 require_once __DIR__ . '/../php/includes/lang.php';
 $base_path = '../';
@@ -77,6 +97,9 @@ $lang_page = 'dashboard.php';
                 <button type="button" class="btn btn-warning" style="background:#e6a800;border:none;border-radius:50px;padding:8px 22px;font-family:'Poppins',sans-serif;font-weight:600;font-size:0.85rem;color:#fff;" data-bs-toggle="modal" data-bs-target="#createClassModal">
                     <i class="fas fa-plus-circle me-2"></i>Create Class
                 </button>
+                <?php if (!empty($_SESSION['school_id'])): ?>
+                <a href="../school/notifications.php" class="btn btn-outline-primary">School notifications</a>
+                <?php endif; ?>
             </div>
         </div>
 

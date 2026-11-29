@@ -25,6 +25,7 @@ if (!csrf_verify($token)) {
 }
 
 $studentId = (int) $_SESSION['user_id'];
+$schoolId = !empty($_SESSION['school_id']) ? (int) $_SESSION['school_id'] : null;
 $studentAssignmentId = (int) ($input['student_assignment_id'] ?? 0);
 $questionId = (int) ($input['question_id'] ?? 0);
 $givenAnswer = trim($input['answer'] ?? '');
@@ -160,13 +161,13 @@ if ($isComplete) {
         );
         if ($existingProgress) {
             $database->execute(
-                "UPDATE progress SET score = GREATEST(score, ?), attempts = attempts + 1, completed = 1, completed_at = NOW(), last_attempt_at = NOW() WHERE progress_id = ?",
-                [$scorePct, $existingProgress['progress_id']]
+                "UPDATE progress SET school_id = ?, score = GREATEST(score, ?), attempts = attempts + 1, completed = 1, completed_at = NOW(), last_attempt_at = NOW() WHERE progress_id = ?",
+                [$schoolId, $scorePct, $existingProgress['progress_id']]
             );
         } else {
             $database->insert(
-                "INSERT INTO progress (user_id, activity_id, score, attempts, completed, stars_earned, completed_at) VALUES (?, ?, ?, 1, 1, 0, NOW())",
-                [$studentId, $sa['activity_id'], $scorePct]
+                "INSERT INTO progress (user_id, activity_id, school_id, score, attempts, completed, stars_earned, completed_at) VALUES (?, ?, ?, ?, 1, 1, 0, NOW())",
+                [$studentId, $sa['activity_id'], $schoolId, $scorePct]
             );
         }
     }

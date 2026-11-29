@@ -48,6 +48,8 @@ $is_guest = ($logged_role === '');
                 <?php endforeach; ?>
 
                 <?php if ($is_guest): ?>
+                <li class="navbar-item"><a href="<?php echo app_web_path('school-register.php'); ?>" class="navbar-link"><i class="fas fa-school" aria-hidden="true"></i><span>Register a school</span></a></li>
+                <li class="navbar-item"><a href="<?php echo app_web_path('independent-register.php'); ?>" class="navbar-link"><i class="fas fa-child" aria-hidden="true"></i><span>Independent learning</span></a></li>
                 <li class="navbar-item navbar-login-group-mobile" style="display:none;">
                     <a href="<?php echo app_web_path('learner/login'); ?>" class="nav-login-pill learner" style="width:100%;justify-content:center;margin-bottom:8px;">
                         <i class="fas fa-child"></i> <?php echo htmlspecialchars($t['nav_learner_login'] ?? 'Learner'); ?>

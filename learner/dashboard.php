@@ -67,6 +67,10 @@ $recent_assignments = $database->fetchAll(
 </head>
 <body class="dashboard-body"><?php include '../php/includes/dashboard-start.php'; ?>
 
+        <?php if (!empty($_SESSION['school_id'])): ?>
+        <div class="d-flex justify-content-end mb-3"><a class="btn btn-outline-primary" href="../school/notifications.php">School notifications</a></div>
+        <?php endif; ?>
+
         <!-- Trial / Subscription Banner -->
         <?php if (is_payment_enabled()): ?>
         <?php if ($trialInfo['status'] === 'trial'): ?>

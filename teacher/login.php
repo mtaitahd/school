@@ -38,7 +38,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             [$username]
         );
 
-        if ($user && password_verify($password, $user['password'])) {
+        $tenantActive = true;
+        if ($user && !empty($user['school_id'])) {
+            $tenantActive = (bool)$database->fetchOne(
+                "SELECT m.membership_id FROM school_memberships m JOIN schools s ON s.school_id=m.school_id WHERE m.user_id=? AND m.school_id=? AND m.membership_role='teacher' AND m.status='active' AND s.status='active'",
+                [$user['user_id'], $user['school_id']]
+            );
+        }
+
+        if ($user && $tenantActive && password_verify($password, $user['password'])) {
             sec_clear_login_rate_limit($username);
             auth_login($user);
             header('Location: dashboard');

@@ -29,6 +29,10 @@ if (isset($_SESSION['user_id'])) {
         header('Location: parent/dashboard');
     } elseif ($role === 'admin') {
         header('Location: admin/dashboard');
+    } elseif ($role === 'super_admin') {
+        header('Location: super-admin/dashboard');
+    } elseif ($role === 'school_admin') {
+        header('Location: school/dashboard');
     } elseif ($role === 'learner') {
         header('Location: learner/dashboard');
     } else {
@@ -56,7 +60,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             [$username]
         );
 
-        if ($user && password_verify($password, $user['password'])) {
+        $schoolReady = true;
+        if ($user && !empty($user['school_id'])) {
+            $school = $database->fetchOne("SELECT school_id FROM schools WHERE school_id = ? AND status = 'active'", [(int)$user['school_id']]);
+            $membership = $school ? $database->fetchOne("SELECT membership_id FROM school_memberships WHERE school_id = ? AND user_id = ? AND membership_role = ? AND status = 'active'", [$school['school_id'], $user['user_id'], $user['role']]) : null;
+            $schoolReady = (bool)($school && $membership);
+        }
+
+        if ($user && $schoolReady && password_verify($password, $user['password'])) {
             sec_clear_login_rate_limit($username);
             auth_login($user);
 
@@ -67,6 +78,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 header('Location: parent/dashboard');
             } elseif ($user['role'] === 'admin') {
                 header('Location: admin/dashboard');
+            } elseif ($user['role'] === 'super_admin') {
+                header('Location: super-admin/dashboard');
+            } elseif ($user['role'] === 'school_admin') {
+                header('Location: school/dashboard');
             } elseif ($user['role'] === 'learner') {
                 header('Location: learner/dashboard');
             } else {

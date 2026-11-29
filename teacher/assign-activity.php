@@ -13,6 +13,7 @@ sec_require_rate_limit();
 auth_require_role(['teacher'], 'login.php');
 
 $teacher_id = auth_user_id();
+$school_id = !empty($_SESSION['school_id']) ? (int)$_SESSION['school_id'] : null;
 $base_path = '../';
 $dashboard_role = 'teacher';
 $sidebar_active = 'assign';
@@ -21,7 +22,8 @@ $message = '';
 $error = '';
 
 $learners = $database->fetchAll(
-    "SELECT user_id, first_name, last_name, username FROM users WHERE role = 'learner' AND is_active = 1 ORDER BY first_name"
+    "SELECT u.user_id, u.first_name, u.last_name, u.username FROM users u WHERE u.role = 'learner' AND u.is_active = 1 AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=? AND ce.school_id=u.school_id))) ORDER BY u.first_name",
+    [$school_id,$school_id,$teacher_id,$school_id]
 );
 $activities = $database->fetchAll(
     "SELECT a.activity_id, a.activity_name, m.module_name
@@ -46,40 +48,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             "SELECT a.activity_name, m.module_name FROM activities a JOIN modules m ON a.module_id = m.module_id WHERE a.activity_id = ?",
             [$activity_id]
         );
-        
+
         $title = $activity['module_name'] . ' — ' . $activity['activity_name'];
         $description = $notes ?: 'Activity assignment';
-        
+
         // Handle bulk assignment to all students
         if ($learner_id === 'all') {
             $all_learners = $database->fetchAll(
-                "SELECT user_id FROM users WHERE role = 'learner' AND is_active = 1"
+                "SELECT u.user_id FROM users u WHERE u.role = 'learner' AND u.is_active = 1 AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=? AND ce.school_id=u.school_id)))",
+                [$school_id,$school_id,$teacher_id,$school_id]
             );
-            
+
             $assignment_created = false;
             foreach ($all_learners as $learner) {
                 $exists = $database->fetchOne(
-                    "SELECT assignment_id FROM assignments WHERE teacher_id = ? AND title LIKE ?",
-                    [$teacher_id, '%Activity ID: ' . $activity_id . '%']
+                    "SELECT assignment_id FROM assignments WHERE teacher_id = ? AND title LIKE ? AND (school_id = ? OR (school_id IS NULL AND ? IS NULL))",
+                    [$teacher_id, '%Activity ID: ' . $activity_id . '%',$school_id,$school_id]
                 );
-                
+
                 if (!$exists) {
                     $ok = $database->insert(
-                        "INSERT INTO assignments (teacher_id, title, description, assignment_type, due_date, activity_id) VALUES (?, ?, ?, 'task', ?, ?)",
-                        [$teacher_id, $title, $description, $due_date, $activity_id]
+                        "INSERT INTO assignments (teacher_id, title, description, assignment_type, due_date, activity_id, school_id) VALUES (?, ?, ?, 'task', ?, ?, ?)",
+                        [$teacher_id, $title, $description, $due_date, $activity_id, $school_id]
                     );
-                    
+
                     if ($ok) {
                         $assignment_id = $ok;
                         $database->insert(
-                            "INSERT INTO student_assignments (assignment_id, student_id) VALUES (?, ?)",
-                            [$assignment_id, $learner['user_id']]
+                            "INSERT INTO student_assignments (assignment_id, student_id, school_id) VALUES (?, ?, ?)",
+                            [$assignment_id, $learner['user_id'], $school_id]
                         );
                         $assignment_created = true;
                     }
                 }
             }
-            
+
             if ($assignment_created) {
                 $message = 'Activity assigned to all students successfully!';
             } else {
@@ -88,32 +91,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             // Single learner assignment
             $learner_id = (int) $learner_id;
+            $assignedLearner = $database->fetchOne("SELECT u.user_id FROM users u WHERE u.user_id=? AND u.role='learner' AND u.is_active=1 AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=? AND ce.school_id=u.school_id)))", [$learner_id,$school_id,$school_id,$teacher_id,$school_id]);
+            if (!$assignedLearner) { $error='This learner is not assigned to your classes.'; }
             $exists = $database->fetchOne(
-                "SELECT assignment_id FROM assignments WHERE teacher_id = ? AND title LIKE ?",
-                [$teacher_id, '%Activity ID: ' . $activity_id . '%']
+                "SELECT assignment_id FROM assignments WHERE teacher_id = ? AND title LIKE ? AND (school_id = ? OR (school_id IS NULL AND ? IS NULL))",
+                [$teacher_id, '%Activity ID: ' . $activity_id . '%',$school_id,$school_id]
             );
-            if ($exists) {
+            if (!$assignedLearner) {
+                // Do not create an assignment outside the teacher's assigned roster.
+            } elseif ($exists) {
                 $error = 'This activity is already assigned to that learner.';
             } else {
                 $ok = $database->insert(
-                    "INSERT INTO assignments (teacher_id, title, description, assignment_type, due_date, activity_id) VALUES (?, ?, ?, 'task', ?, ?)",
-                    [$teacher_id, $title, $description, $due_date, $activity_id]
+                    "INSERT INTO assignments (teacher_id, title, description, assignment_type, due_date, activity_id, school_id) VALUES (?, ?, ?, 'task', ?, ?, ?)",
+                    [$teacher_id, $title, $description, $due_date, $activity_id, $school_id]
                 );
-                
+
                 if ($ok) {
                     $assignment_id = $ok;
                     // Create student assignment link
                     $database->insert(
-                        "INSERT INTO student_assignments (assignment_id, student_id) VALUES (?, ?)",
-                        [$assignment_id, $learner_id]
+                        "INSERT INTO student_assignments (assignment_id, student_id, school_id) VALUES (?, ?, ?)",
+                        [$assignment_id, $learner_id, $school_id]
                     );
-                    
+
                     // Send SMS notification if parent has phone
                     $student = $database->fetchOne(
-                        "SELECT u.*, p.phone FROM users u LEFT JOIN parent_student_links psl ON u.user_id = psl.student_id LEFT JOIN users p ON psl.parent_id = p.user_id WHERE u.user_id = ? AND u.role = 'learner'",
-                        [$learner_id]
+                        "SELECT u.*, p.phone FROM users u LEFT JOIN parent_student_links psl ON u.user_id = psl.student_id LEFT JOIN users p ON psl.parent_id = p.user_id WHERE u.user_id = ? AND u.role = 'learner' AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=? AND ce.school_id=u.school_id)))",
+                        [$learner_id,$school_id,$school_id,$teacher_id,$school_id]
                     );
-                    
+
                     $sms_status = '';
                     if ($student && $student['phone']) {
                         require_once __DIR__ . '/../php/sms_service.php';
@@ -131,7 +138,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $sms_status = ' Message sent';
                         }
                     }
-                    
+
                     $message = 'Activity assigned successfully!' . $sms_status;
                 } else {
                     $message = 'Could not save assignment. Please try again.';
@@ -151,9 +158,9 @@ $assignments = $database->fetchAll(
      FROM assignments a
      JOIN student_assignments sa ON a.assignment_id = sa.assignment_id
      JOIN users u ON sa.student_id = u.user_id
-     WHERE a.teacher_id = ?
+     WHERE a.teacher_id = ? AND (a.school_id = ? OR (a.school_id IS NULL AND ? IS NULL)) AND (u.school_id = ? OR (u.school_id IS NULL AND ? IS NULL))
      ORDER BY a.created_at DESC",
-    [$teacher_id]
+    [$teacher_id,$school_id,$school_id,$school_id,$school_id]
 );
 
 $assign_stats = $database->fetchOne(
@@ -164,8 +171,8 @@ $assign_stats = $database->fetchOne(
         SUM(CASE WHEN sa.status = 'pending' THEN 1 ELSE 0 END) AS pending
      FROM student_assignments sa
      JOIN assignments a ON sa.assignment_id = a.assignment_id
-     WHERE a.teacher_id = ?",
-    [$teacher_id]
+     WHERE a.teacher_id = ? AND (a.school_id = ? OR (a.school_id IS NULL AND ? IS NULL))",
+    [$teacher_id,$school_id,$school_id]
 );
 ?>
 <!DOCTYPE html>

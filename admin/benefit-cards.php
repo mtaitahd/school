@@ -6,7 +6,7 @@ require_once __DIR__ . '/../php/db_connection.php';
 
 sec_require_rate_limit();
 
-if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
+if (!isset($_SESSION['user_id']) || !in_array($_SESSION['role'] ?? '', ['admin', 'super_admin'], true)) {
     header('Location: index');
     exit;
 }

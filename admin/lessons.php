@@ -10,7 +10,7 @@ require_once __DIR__ . '/../php/includes/auth.php';
 
 sec_require_rate_limit();
 
-auth_require_role(['admin'], 'index');
+auth_require_role(['admin', 'super_admin'], 'index');
 
 $base_path = '../';
 $dashboard_role = 'admin';
