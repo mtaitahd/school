@@ -64,7 +64,6 @@ $heroAccentTitle = implode(' ', array_slice($titleParts, 2));
             <div class="kyh-hero-veil" aria-hidden="true"></div>
             <div class="kyh-container kyh-hero-inner">
                 <div class="kyh-hero-copy">
-                    <p class="kyh-eyebrow kyh-eyebrow-light"><span></span><?php echo $current_lang === 'sw' ? 'JIFUNZE KWA FURAHA, JENGA MSINGI IMARA' : 'A HAPPY START TO MATHEMATICS'; ?></p>
                     <h1 id="kyh-hero-title"><?php echo htmlspecialchars($heroLeadTitle); ?><em><?php echo htmlspecialchars($heroAccentTitle); ?></em></h1>
                     <p class="kyh-hero-lead"><?php echo htmlspecialchars($t['hero_sub']); ?></p>
                     <div class="kyh-hero-actions">
@@ -85,7 +84,6 @@ $heroAccentTitle = implode(' ', array_slice($titleParts, 2));
         <section class="kyh-benefits" id="why-kyh" aria-labelledby="benefits-title">
             <div class="kyh-container">
                 <div class="kyh-section-heading">
-                    <p class="kyh-eyebrow"><span></span><?php echo $current_lang === 'sw' ? 'JIFUNZE KWA NAMNA YAKO' : 'MADE FOR EARLY LEARNERS'; ?></p>
                     <h2 id="benefits-title"><?php echo $current_lang === 'sw' ? 'Mwanzo mzuri wa kujifunza hisabati.' : 'A brighter beginning with maths.'; ?></h2>
                     <p><?php echo $current_lang === 'sw' ? 'Shughuli rahisi, za kuvutia na zinazowasaidia watoto kujenga uelewa hatua kwa hatua.' : 'Simple, engaging activities help children build confidence with numbers one step at a time.'; ?></p>
                 </div>
@@ -125,8 +123,7 @@ $heroAccentTitle = implode(' ', array_slice($titleParts, 2));
         <section class="kyh-updates" id="updates" aria-labelledby="updates-title">
             <div class="kyh-container">
                 <div class="kyh-section-heading kyh-section-heading-row">
-                    <div><p class="kyh-eyebrow"><span></span><?php echo $current_lang === 'sw' ? 'HABARI ZA HIVI KARIBUNI' : 'FROM KONA YA HISABATI'; ?></p>
-                    <h2 id="updates-title"><?php echo $current_lang === 'sw' ? 'Habari na matukio.' : 'Notes & events.'; ?></h2></div>
+                    <div><h2 id="updates-title"><?php echo $current_lang === 'sw' ? 'Habari na matukio.' : 'Notes & events.'; ?></h2></div>
                     <p><?php echo $current_lang === 'sw' ? 'Fuata taarifa, maelezo na matukio yanayohusu jumuiya yetu ya kujifunza.' : 'Keep up with learning notes, announcements and upcoming events.'; ?></p>
                 </div>
                 <div class="kyh-updates-grid">
