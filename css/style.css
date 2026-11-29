@@ -7702,17 +7702,40 @@ textarea {
 
 @media (max-width: 576px) {
     .auth-page.auth-registration-page {
-        padding-top: 16px;
-        padding-bottom: 16px;
+        padding-top: 22px;
+        padding-bottom: 22px;
+    }
+
+    .auth-registration-page .auth-split-form-panel {
+        padding: 44px 22px 42px;
+    }
+
+    .auth-registration-page .auth-form-header {
+        margin-bottom: 32px;
+    }
+
+    .auth-registration-page .registration-steps {
+        margin-top: 4px;
+        margin-bottom: 28px;
+    }
+
+    .auth-registration-page .auth-form .form-group-child {
+        margin-bottom: 23px;
+    }
+
+    .auth-registration-page .auth-registration-section-title {
+        margin-top: 8px;
+        margin-bottom: 20px;
     }
 
     .auth-guardian-section {
-        padding: 14px;
+        margin-top: 8px;
+        padding: 16px;
     }
 
-    .registration-steps { gap: 7px; margin-bottom: 20px; }
+    .registration-steps { gap: 7px; }
     .registration-steps > span { gap: 5px; font-size: .68rem; }
     .registration-steps > span b { width: 27px; height: 27px; font-size: .7rem; }
-    .auth-registration-actions { gap: 8px; }
+    .auth-registration-actions { gap: 8px; margin-top: 14px; }
     .auth-step-back { min-height: 48px; padding-inline: 13px; }
 }
