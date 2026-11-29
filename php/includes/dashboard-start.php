@@ -28,7 +28,11 @@ if (auth_role() !== $dashboard_role && !$platformToolsAccess) {
     exit;
 }
 
-if (isset($database)) {
+// Legacy v2/v4 migrations query the old `activities` table. The platform
+// administration database uses the MCA schema, so running those migrations
+// while rendering the Super Admin dashboard can raise a fatal SQL exception.
+// Keep migrations enabled for the learner/teacher/parent dashboards only.
+if (isset($database) && !$platformToolsAccess) {
     ensure_schema_v2($database);
     ensure_schema_v4_number_groups($database);
 }
