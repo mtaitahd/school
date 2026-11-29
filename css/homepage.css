@@ -906,13 +906,21 @@ body.page-home-redesign .kyh-navbar .navbar-link { min-height:88px; }
 
 /* Keep the homepage footer visually identical to every other public page. */
 body.page-home-redesign .site-footer {
+    position:relative;
+    isolation:isolate;
+    overflow:hidden;
     padding:0 0 16px;
     border:0;
-    color:#263b47;
-    background:transparent !important;
+    color:#f4f7f9;
+    background-color:#05090d;
+    background-image:linear-gradient(105deg,rgba(2,8,14,.9),rgba(3,12,19,.76) 52%,rgba(2,8,14,.89)),url('../assets/images/1.jpeg') !important;
+    background-position:center 48%;
+    background-size:cover;
     box-shadow:none;
 }
-body.page-home-redesign .site-footer::before { display:none !important; }
+body.page-home-redesign .site-footer::before { position:absolute; z-index:0; inset:0; display:block !important; content:''; background:linear-gradient(0deg,rgba(0,0,0,.38),transparent 60%),radial-gradient(circle at 80% 15%,rgba(237,155,34,.12),transparent 32%); }
+body.page-home-redesign .site-footer > .kyh-footer-contact-strip,
+body.page-home-redesign .site-footer > .container-child { position:relative; z-index:1; }
 body.page-home-redesign .site-footer .kyh-footer-contact-strip {
     min-height:76px;
     align-items:center;
@@ -920,26 +928,26 @@ body.page-home-redesign .site-footer .kyh-footer-contact-strip {
     flex-direction:row;
     gap:36px;
     padding:14px 24px;
-    border-bottom:1px solid rgba(35,61,75,.16);
+    border-bottom:1px solid rgba(255,255,255,.16);
     background:transparent;
 }
 body.page-home-redesign .site-footer .kyh-footer-contact-strip > div { gap:11px; }
 body.page-home-redesign .site-footer .kyh-footer-contact-strip > div > i { color:#d98619; font-size:1rem; }
-body.page-home-redesign .site-footer .kyh-footer-contact-strip small { color:#65757e; font-size:.68rem; }
-body.page-home-redesign .site-footer .kyh-footer-contact-strip strong { color:#263b47; font-size:.79rem; }
+body.page-home-redesign .site-footer .kyh-footer-contact-strip small { color:rgba(255,255,255,.68); font-size:.68rem; }
+body.page-home-redesign .site-footer .kyh-footer-contact-strip strong { color:#fff; font-size:.79rem; }
 body.page-home-redesign .site-footer .container-child { width:min(1240px,calc(100% - 48px)); padding:36px 0 0; }
 body.page-home-redesign .site-footer .footer-grid,
 body.page-home-redesign .site-footer .kyh-reference-footer-grid { grid-template-columns:1.1fr .9fr 1fr; gap:48px; }
-body.page-home-redesign .site-footer .footer-heading { color:#19394d; }
+body.page-home-redesign .site-footer .footer-heading { color:#fff; }
 body.page-home-redesign .site-footer .footer-heading::after { background:#e39727; }
-body.page-home-redesign .site-footer .footer-text { color:#536873; }
-body.page-home-redesign .site-footer .footer-links a { color:#536873; }
-body.page-home-redesign .site-footer .footer-links a:hover { color:#bc7416; }
-body.page-home-redesign .site-footer .footer-social a { border:1px solid rgba(35,61,75,.18); color:#244657; background:rgba(255,255,255,.35); }
-body.page-home-redesign .site-footer .footer-social a:hover { border-color:#e39727; color:#fff; background:#d98619; }
-body.page-home-redesign .site-footer .kyh-footer-news-item strong { color:#354b56; font-size:.72rem; }
-body.page-home-redesign .site-footer .kyh-footer-news-item small { color:#788890; font-size:.62rem; }
-body.page-home-redesign .site-footer .footer-bottom { width:min(980px,100%); margin:28px auto 0; padding:14px 0 0; border-top:1px solid rgba(35,61,75,.16); color:#6b7b83; font-size:.72rem; }
+body.page-home-redesign .site-footer .footer-text { color:rgba(255,255,255,.77); }
+body.page-home-redesign .site-footer .footer-links a { color:rgba(255,255,255,.78); }
+body.page-home-redesign .site-footer .footer-links a:hover { color:#ffc45a; }
+body.page-home-redesign .site-footer .footer-social a { border:1px solid rgba(255,255,255,.28); color:#fff; background:rgba(255,255,255,.08); }
+body.page-home-redesign .site-footer .footer-social a:hover { border-color:#e39727; color:#17232a; background:#e39727; }
+body.page-home-redesign .site-footer .kyh-footer-news-item strong { color:rgba(255,255,255,.9); font-size:.72rem; }
+body.page-home-redesign .site-footer .kyh-footer-news-item small { color:rgba(255,255,255,.62); font-size:.62rem; }
+body.page-home-redesign .site-footer .footer-bottom { width:min(980px,100%); margin:28px auto 0; padding:14px 0 0; border-top:1px solid rgba(255,255,255,.16); color:rgba(255,255,255,.7); font-size:.72rem; }
 body.page-home-redesign .site-footer .footer-bottom p { text-align:center; }
 @media (max-width:760px) {
     body.page-home-redesign .site-footer .kyh-footer-contact-strip { align-items:flex-start; flex-direction:column; gap:13px; padding:18px 24px; }
