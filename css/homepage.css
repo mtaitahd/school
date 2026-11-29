@@ -533,6 +533,35 @@ body.page-home-redesign .site-footer .footer-bottom p { text-align:center; }
     body.page-home-redesign .kyh-benefits .kyh-section-heading h2 { font-size:1.3rem; }
 }
 
+/* Responsive registration action and equal photo cards. */
+body.page-home-redesign .kyh-mobile-register { display:none !important; }
+body.page-home-redesign .kyh-benefit-grid { grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:1fr; }
+body.page-home-redesign .kyh-benefit-card { min-height:238px; display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; color:#fff; background-color:#253847; background-size:cover; background-position:center; }
+body.page-home-redesign .kyh-benefit-card::before { display:block; background:linear-gradient(180deg,rgba(6,20,30,.48),rgba(5,20,30,.83)); }
+body.page-home-redesign .kyh-benefit-card:nth-child(3n+2)::before { background:linear-gradient(180deg,rgba(109,54,7,.45),rgba(118,55,4,.82)); }
+body.page-home-redesign .kyh-benefit-card-1 { background-image:url('../assets/images/2.jpeg'); background-position:center 42%; }
+body.page-home-redesign .kyh-benefit-card-2 { background-image:url('../assets/images/1.jpeg'); background-position:center 52%; }
+body.page-home-redesign .kyh-benefit-card-3 { background-image:url('../assets/images/4.jpeg'); background-position:center 55%; }
+body.page-home-redesign .kyh-benefit-card-4 { background-image:url('../assets/images/3.jpeg'); background-position:center 46%; }
+body.page-home-redesign .kyh-benefit-card h3 { color:#fff; text-shadow:0 2px 8px rgba(0,0,0,.5); }
+body.page-home-redesign .kyh-benefit-card p { color:rgba(255,255,255,.96); text-shadow:0 1px 6px rgba(0,0,0,.6); }
+body.page-home-redesign .kyh-benefit-card:nth-child(4) { grid-column:auto; min-height:238px; }
+body.page-home-redesign .kyh-benefit-card:nth-child(4) h3 { margin-top:17px; }
+@media (max-width:1100px) {
+    body.page-home-redesign .kyh-register-cta { display:none !important; }
+    body.page-home-redesign .kyh-mobile-register { display:flex !important; }
+    body.page-home-redesign .kyh-benefit-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    body.page-home-redesign .kyh-benefit-card,body.page-home-redesign .kyh-benefit-card:nth-child(4) { min-height:220px; }
+}
+@media (max-width:760px) {
+    body.page-home-redesign .kyh-navbar .navbar-menu .kyh-mobile-register .navbar-link { min-height:44px; margin:4px 0 8px; padding-inline:14px; border-radius:3px; color:#fff !important; background:#2f5d9f; }
+    body.page-home-redesign .kyh-navbar .navbar-menu .kyh-mobile-register .navbar-link::after { display:none; }
+    body.page-home-redesign .kyh-navbar .navbar-menu .kyh-mobile-register .navbar-link i { display:inline-block; }
+    body.page-home-redesign .kyh-navbar .navbar-menu .kyh-mobile-register .navbar-link:hover { background:#244c85; }
+    body.page-home-redesign .kyh-benefit-grid { grid-template-columns:1fr; grid-auto-rows:auto; }
+    body.page-home-redesign .kyh-benefit-card,body.page-home-redesign .kyh-benefit-card:nth-child(4) { min-height:190px; }
+}
+
 /* Homepage layout inspired by the reference site's clean navigation and editorial sections. */
 body.page-home-redesign .kyh-utility-bar { min-height:34px; color:#f5f8fa; background:#101417; }
 body.page-home-redesign .kyh-utility-inner { width:min(1240px,calc(100% - 48px)); min-height:34px; display:flex; align-items:center; justify-content:space-between; gap:18px; margin:0 auto; }

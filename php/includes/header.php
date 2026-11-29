@@ -70,6 +70,7 @@ $is_homepage = ($active === 'home' && ($layout ?? '') !== 'dashboard');
             </li>
             <?php endforeach; ?>
             <?php if ($is_homepage && $is_guest): ?>
+            <li class="navbar-item kyh-mobile-register"><a href="<?php echo app_web_path('school-register.php'); ?>" class="navbar-link"><i class="fas fa-user-plus" aria-hidden="true"></i><span><?php echo $lang === 'sw' ? 'Sajili Sasa' : 'Register Now'; ?></span></a></li>
             <li class="navbar-item"><a href="<?php echo app_web_path('about?lang=' . urlencode($lang)); ?>" class="navbar-link"><i class="fas fa-circle-info" aria-hidden="true"></i><span><?php echo $lang === 'sw' ? 'Kuhusu Sisi' : 'About Us'; ?></span></a></li>
             <li class="navbar-item"><a href="<?php echo app_web_path('notes'); ?>" class="navbar-link"><i class="fas fa-book-open" aria-hidden="true"></i><span><?php echo $lang === 'sw' ? 'Maelezo' : 'Notes'; ?></span></a></li>
             <li class="navbar-item"><a href="<?php echo app_web_path('events'); ?>" class="navbar-link"><i class="fas fa-calendar-days" aria-hidden="true"></i><span><?php echo $lang === 'sw' ? 'Matukio' : 'News & Events'; ?></span></a></li>
