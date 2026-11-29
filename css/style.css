@@ -7572,6 +7572,69 @@ textarea {
     width: 100%;
 }
 
+.registration-steps {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 24px;
+}
+
+.registration-steps > span {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+    color: #75869a;
+    font-size: .78rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.registration-steps > span b {
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border: 1px solid #cbd8e6;
+    border-radius: 50%;
+    color: #6d7d8e;
+    background: #fff;
+    font-size: .78rem;
+}
+
+.registration-steps > span.is-current { color: var(--primary-blue); }
+.registration-steps > span.is-current b { border-color: var(--primary-blue); color: #fff; background: var(--primary-blue); }
+.registration-steps > span.is-complete b { border-color: #2f9a68; color: #fff; background: #2f9a68; }
+
+.registration-steps-line {
+    height: 1px;
+    flex: 1 1 auto;
+    background: #dce5ed;
+}
+
+.auth-registration-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.auth-registration-actions .auth-submit-btn { flex: 1 1 auto; width: auto; margin-top: 0; }
+
+.auth-step-back {
+    min-height: 48px;
+    padding: 0 18px;
+    border: 1px solid #cbd8e6;
+    border-radius: 8px;
+    color: #34536d;
+    background: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.auth-step-back:hover { border-color: var(--primary-blue); color: var(--primary-blue); background: #f4f9ff; }
+
 .auth-form-grid-full {
     grid-column: 1 / -1;
 }
@@ -7642,4 +7705,10 @@ textarea {
     .auth-guardian-section {
         padding: 14px;
     }
+
+    .registration-steps { gap: 7px; margin-bottom: 20px; }
+    .registration-steps > span { gap: 5px; font-size: .68rem; }
+    .registration-steps > span b { width: 27px; height: 27px; font-size: .7rem; }
+    .auth-registration-actions { gap: 8px; }
+    .auth-step-back { min-height: 48px; padding-inline: 13px; }
 }
