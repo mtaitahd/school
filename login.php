@@ -86,7 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 } elseif ($user['role'] === 'parent') {
                     header('Location: parent/dashboard');
                 } elseif ($user['role'] === 'super_admin') {
-                    header('Location: super-admin/dashboard');
+                    header('Location: admin/dashboard.php');
                 } elseif ($user['role'] === 'school_admin') {
                     header('Location: school/dashboard');
                 } elseif ($user['role'] === 'learner') {

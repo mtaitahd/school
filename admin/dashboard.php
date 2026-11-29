@@ -8,28 +8,37 @@ if (!isset($_SESSION['user_id']) || !in_array($_SESSION['role'] ?? '', ['super_a
     exit;
 }
 
-$stats = [
-    'users' => $database->fetchOne("SELECT COUNT(*) as count FROM users")['count'],
-    'learners' => $database->fetchOne("SELECT COUNT(*) as count FROM users WHERE role = 'learner'")['count'],
-    'teachers' => $database->fetchOne("SELECT COUNT(*) as count FROM users WHERE role = 'teacher'")['count'],
-    'parents' => $database->fetchOne("SELECT COUNT(*) as count FROM users WHERE role = 'parent'")['count'],
-    'modules' => $database->fetchOne("SELECT COUNT(*) as count FROM modules WHERE is_active = 1")['count'],
-    'activities' => $database->fetchOne("SELECT COUNT(*) as count FROM activities WHERE is_active = 1")['count'],
-    'completed' => $database->fetchOne("SELECT COUNT(*) as count FROM progress WHERE completed = 1")['count'],
-    'revenue' => $database->fetchOne("SELECT COALESCE(SUM(amount), 0) as c FROM payments WHERE status = 'completed'")['c'],
-    'active_subs' => $database->fetchOne("SELECT COUNT(*) as c FROM subscriptions WHERE status = 'active'")['c'],
-    'pending_payments' => $database->fetchOne("SELECT COUNT(*) as c FROM payments WHERE status IN ('pending','manual_review')")['c']
-];
+$dashboardValue = static function (string $key, string $sql) use ($database) {
+    try {
+        $row = $database->fetchOne($sql);
+        return $row[$key] ?? 0;
+    } catch (Throwable $e) {
+        error_log('Platform dashboard query failed: ' . $e->getMessage());
+        return 0;
+    }
+};
 
-$recent_users = $database->fetchAll("SELECT * FROM users ORDER BY created_at DESC LIMIT 10");
-$all_users = $database->fetchAll("SELECT * FROM users ORDER BY created_at DESC");
-$modules = $database->fetchAll("SELECT * FROM modules ORDER BY order_index ASC");
+// Use the table names in the current live export (MCA content and tenant billing schema).
+$stats = [
+    'users' => $dashboardValue('count', 'SELECT COUNT(*) AS count FROM users'),
+    'learners' => $dashboardValue('count', "SELECT COUNT(*) AS count FROM users WHERE role = 'learner'"),
+    'teachers' => $dashboardValue('count', "SELECT COUNT(*) AS count FROM users WHERE role = 'teacher'"),
+    'parents' => $dashboardValue('count', "SELECT COUNT(*) AS count FROM users WHERE role = 'parent'"),
+    'modules' => $dashboardValue('count', 'SELECT COUNT(*) AS count FROM mca_domains'),
+    'activities' => $dashboardValue('count', 'SELECT COUNT(*) AS count FROM mca_activities'),
+    'completed' => $dashboardValue('count', 'SELECT COUNT(*) AS count FROM activity_progress WHERE completed = 1'),
+    'revenue' => $dashboardValue('value', "SELECT COALESCE(SUM(amount), 0) AS value FROM payments WHERE status = 'completed'"),
+    'active_subs' => $dashboardValue('count', "SELECT (SELECT COUNT(*) FROM parent_subscriptions WHERE status = 'active') + (SELECT COUNT(*) FROM tenant_subscriptions WHERE status = 'active') AS count"),
+    'pending_payments' => $dashboardValue('count', "SELECT COUNT(*) AS count FROM payments WHERE status IN ('pending','manual_review')"),
+    'schools' => $dashboardValue('count', 'SELECT COUNT(*) AS count FROM schools'),
+    'pending_schools' => $dashboardValue('count', "SELECT COUNT(*) AS count FROM schools WHERE status = 'pending'"),
+];
 
 require_once __DIR__ . '/../php/includes/lang.php';
 $base_path = '../';
 $dashboard_role = 'admin';
 $sidebar_active = 'dashboard';
-$dashboard_page_title = 'Admin Dashboard';
+$dashboard_page_title = 'Super Admin Dashboard';
 $lang_page = 'dashboard.php';
 ?>
 <!DOCTYPE html>
@@ -37,7 +46,7 @@ $lang_page = 'dashboard.php';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Dashboard - Kona Ya Hisabati</title>
+    <title>Super Admin Dashboard - Kona Ya Hisabati</title>
     <link rel="icon" type="image/png" href="../assets/images/logo.png">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -50,8 +59,11 @@ $lang_page = 'dashboard.php';
             <a href="users" class="btn btn-primary" style="background:var(--primary-blue);border:none;border-radius:50px;padding:8px 22px;font-family:'Poppins',sans-serif;font-weight:600;font-size:0.85rem;text-decoration:none;">
                 <i class="fas fa-user-plus me-2"></i>Manage Users
             </a>
+            <a href="../super-admin/reports.php" class="btn btn-outline-primary" style="border-radius:50px;padding:8px 22px;font-family:'Poppins',sans-serif;font-weight:600;font-size:0.85rem;text-decoration:none;">
+                <i class="fas fa-chart-bar me-2"></i>Platform Reports
+            </a>
             <a href="schools.php" class="btn btn-outline-primary" style="border-radius:50px;padding:8px 22px;font-family:'Poppins',sans-serif;font-weight:600;font-size:0.85rem;text-decoration:none;">
-                <i class="fas fa-school me-2"></i>Manage Schools
+                <i class="fas fa-school me-2"></i>Manage Schools<?php if ($stats['pending_schools']): ?> <span class="badge bg-warning text-dark ms-1"><?php echo (int)$stats['pending_schools']; ?> pending</span><?php endif; ?>
             </a>
         </div>
 
@@ -159,6 +171,21 @@ $lang_page = 'dashboard.php';
                             </div>
                             <div class="col-auto">
                                 <div class="icon-circle" style="background:var(--primary-green);"><i class="fas fa-check-circle text-white"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6">
+                <div class="card h-100 py-2" style="border-left:4px solid var(--primary-blue);">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col">
+                                <div class="text-xs fw-bold text-uppercase mb-1" style="color:var(--primary-blue);">Schools</div>
+                                <div class="h3 mb-0 fw-bold" style="color:var(--primary-blue);"><?php echo number_format((int)$stats['schools']); ?></div>
+                            </div>
+                            <div class="col-auto">
+                                <div class="icon-circle" style="background:var(--primary-blue);"><i class="fas fa-school text-white"></i></div>
                             </div>
                         </div>
                     </div>

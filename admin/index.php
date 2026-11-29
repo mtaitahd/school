@@ -12,7 +12,7 @@ sec_send_headers();
 if (isset($_SESSION['user_id'])) {
     $role = $_SESSION['role'];
     if ($role === 'super_admin') {
-        header('Location: ../super-admin/dashboard.php');
+        header('Location: dashboard.php');
     } elseif ($role === 'admin') {
         sec_session_destroy();
         header('Location: ../login.php?access=admin-role-disabled');
@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($user && password_verify($password, $user['password'])) {
             sec_clear_login_rate_limit($username);
             auth_login($user);
-            header('Location: ../super-admin/dashboard.php');
+            header('Location: dashboard.php');
             exit;
         } else {
             $error = 'Invalid username or password.';
