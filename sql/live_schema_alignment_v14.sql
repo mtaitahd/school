@@ -80,52 +80,37 @@ CREATE TABLE IF NOT EXISTS `school_notifications` (
     CONSTRAINT `fk_school_notification_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`user_id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- The repository migration scopes these legacy records by adding a nullable key.
--- Existing records are left NULL until their school ownership is reviewed.
-DELIMITER $$
-DROP PROCEDURE IF EXISTS `kona_v14_add_school_scope`$$
-CREATE PROCEDURE `kona_v14_add_school_scope`(IN p_table VARCHAR(64), IN p_index VARCHAR(64))
-BEGIN
-    DECLARE v_table_exists INT DEFAULT 0;
-    DECLARE v_column_exists INT DEFAULT 0;
-    DECLARE v_index_exists INT DEFAULT 0;
+-- Conditionally add nullable school_id columns and indexes. This can be rerun
+-- safely if an earlier import stopped after applying only part of the migration.
+SET @kona_schema = DATABASE();
 
-    SELECT COUNT(*) INTO v_table_exists
-      FROM information_schema.TABLES
-     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = p_table;
+SET @kona_exists = (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=@kona_schema AND TABLE_NAME='announcements' AND COLUMN_NAME='school_id');
+SET @kona_ddl = IF(@kona_exists=0, 'ALTER TABLE `announcements` ADD COLUMN `school_id` INT NULL', 'SELECT ''announcements.school_id already exists''');
+PREPARE kona_stmt FROM @kona_ddl; EXECUTE kona_stmt; DEALLOCATE PREPARE kona_stmt;
+SET @kona_exists = (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=@kona_schema AND TABLE_NAME='announcements' AND INDEX_NAME='idx_announcements_school');
+SET @kona_ddl = IF(@kona_exists=0, 'ALTER TABLE `announcements` ADD INDEX `idx_announcements_school` (`school_id`)', 'SELECT ''announcements index already exists''');
+PREPARE kona_stmt FROM @kona_ddl; EXECUTE kona_stmt; DEALLOCATE PREPARE kona_stmt;
 
-    IF v_table_exists > 0 THEN
-        SELECT COUNT(*) INTO v_column_exists
-          FROM information_schema.COLUMNS
-         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = p_table AND COLUMN_NAME = 'school_id';
+SET @kona_exists = (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=@kona_schema AND TABLE_NAME='notifications' AND COLUMN_NAME='school_id');
+SET @kona_ddl = IF(@kona_exists=0, 'ALTER TABLE `notifications` ADD COLUMN `school_id` INT NULL', 'SELECT ''notifications.school_id already exists''');
+PREPARE kona_stmt FROM @kona_ddl; EXECUTE kona_stmt; DEALLOCATE PREPARE kona_stmt;
+SET @kona_exists = (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=@kona_schema AND TABLE_NAME='notifications' AND INDEX_NAME='idx_notifications_school');
+SET @kona_ddl = IF(@kona_exists=0, 'ALTER TABLE `notifications` ADD INDEX `idx_notifications_school` (`school_id`)', 'SELECT ''notifications index already exists''');
+PREPARE kona_stmt FROM @kona_ddl; EXECUTE kona_stmt; DEALLOCATE PREPARE kona_stmt;
 
-        IF v_column_exists = 0 THEN
-            SET @kona_ddl = CONCAT('ALTER TABLE `', REPLACE(p_table, '`', '``'), '` ADD COLUMN `school_id` INT NULL');
-            PREPARE kona_stmt FROM @kona_ddl;
-            EXECUTE kona_stmt;
-            DEALLOCATE PREPARE kona_stmt;
-        END IF;
+SET @kona_exists = (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=@kona_schema AND TABLE_NAME='payments' AND COLUMN_NAME='school_id');
+SET @kona_ddl = IF(@kona_exists=0, 'ALTER TABLE `payments` ADD COLUMN `school_id` INT NULL', 'SELECT ''payments.school_id already exists''');
+PREPARE kona_stmt FROM @kona_ddl; EXECUTE kona_stmt; DEALLOCATE PREPARE kona_stmt;
+SET @kona_exists = (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=@kona_schema AND TABLE_NAME='payments' AND INDEX_NAME='idx_payments_school');
+SET @kona_ddl = IF(@kona_exists=0, 'ALTER TABLE `payments` ADD INDEX `idx_payments_school` (`school_id`)', 'SELECT ''payments index already exists''');
+PREPARE kona_stmt FROM @kona_ddl; EXECUTE kona_stmt; DEALLOCATE PREPARE kona_stmt;
 
-        SELECT COUNT(*) INTO v_index_exists
-          FROM information_schema.STATISTICS
-         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = p_table AND INDEX_NAME = p_index;
-
-        IF v_index_exists = 0 THEN
-            SET @kona_ddl = CONCAT('ALTER TABLE `', REPLACE(p_table, '`', '``'), '` ADD INDEX `', REPLACE(p_index, '`', '``'), '` (`school_id`)');
-            PREPARE kona_stmt FROM @kona_ddl;
-            EXECUTE kona_stmt;
-            DEALLOCATE PREPARE kona_stmt;
-        END IF;
-    END IF;
-END$$
-
-CALL `kona_v14_add_school_scope`('announcements', 'idx_announcements_school');
-CALL `kona_v14_add_school_scope`('notifications', 'idx_notifications_school');
-CALL `kona_v14_add_school_scope`('payments', 'idx_payments_school');
-CALL `kona_v14_add_school_scope`('lesson_plans', 'idx_lesson_plans_school');
-
-DROP PROCEDURE `kona_v14_add_school_scope`$$
-DELIMITER ;
+SET @kona_exists = (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=@kona_schema AND TABLE_NAME='lesson_plans' AND COLUMN_NAME='school_id');
+SET @kona_ddl = IF(@kona_exists=0, 'ALTER TABLE `lesson_plans` ADD COLUMN `school_id` INT NULL', 'SELECT ''lesson_plans.school_id already exists''');
+PREPARE kona_stmt FROM @kona_ddl; EXECUTE kona_stmt; DEALLOCATE PREPARE kona_stmt;
+SET @kona_exists = (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=@kona_schema AND TABLE_NAME='lesson_plans' AND INDEX_NAME='idx_lesson_plans_school');
+SET @kona_ddl = IF(@kona_exists=0, 'ALTER TABLE `lesson_plans` ADD INDEX `idx_lesson_plans_school` (`school_id`)', 'SELECT ''lesson_plans index already exists''');
+PREPARE kona_stmt FROM @kona_ddl; EXECUTE kona_stmt; DEALLOCATE PREPARE kona_stmt;
 
 SET FOREIGN_KEY_CHECKS = @kona_previous_foreign_key_checks;
 
