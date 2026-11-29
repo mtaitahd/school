@@ -32,7 +32,7 @@ $is_homepage = ($active === 'home' && ($layout ?? '') !== 'dashboard');
 <div class="kyh-utility-bar">
     <div class="kyh-utility-inner">
         <span><i class="fas fa-shapes" aria-hidden="true"></i> <?php echo $lang === 'sw' ? 'Hisabati ya furaha kwa watoto wa Tanzania' : 'Joyful mathematics for Tanzania’s young learners'; ?></span>
-        <div><a href="<?php echo app_web_path('teacher/login'); ?>"><?php echo $lang === 'sw' ? 'Ingia kama mwalimu' : 'Teacher login'; ?></a><a href="<?php echo app_web_path('parent/login'); ?>"><?php echo $lang === 'sw' ? 'Ingia kama mzazi' : 'Parent login'; ?></a></div>
+        <div><a href="<?php echo app_web_path('learner/login'); ?>"><?php echo $lang === 'sw' ? 'Ingia kama mwanafunzi' : 'Learner login'; ?></a><a href="<?php echo app_web_path('teacher/login'); ?>"><?php echo $lang === 'sw' ? 'Ingia kama mwalimu' : 'Teacher login'; ?></a><a href="<?php echo app_web_path('parent/login'); ?>"><?php echo $lang === 'sw' ? 'Ingia kama mzazi' : 'Parent login'; ?></a></div>
     </div>
 </div>
 <?php endif; ?>
@@ -69,6 +69,12 @@ $is_homepage = ($active === 'home' && ($layout ?? '') !== 'dashboard');
                 </a>
             </li>
             <?php endforeach; ?>
+            <?php if ($is_homepage && $is_guest): ?>
+            <li class="navbar-item"><a href="<?php echo app_web_path('about?lang=' . urlencode($lang)); ?>" class="navbar-link"><i class="fas fa-circle-info" aria-hidden="true"></i><span><?php echo $lang === 'sw' ? 'Kuhusu Sisi' : 'About Us'; ?></span></a></li>
+            <li class="navbar-item"><a href="<?php echo app_web_path('notes'); ?>" class="navbar-link"><i class="fas fa-book-open" aria-hidden="true"></i><span><?php echo $lang === 'sw' ? 'Maelezo' : 'Notes'; ?></span></a></li>
+            <li class="navbar-item"><a href="<?php echo app_web_path('events'); ?>" class="navbar-link"><i class="fas fa-calendar-days" aria-hidden="true"></i><span><?php echo $lang === 'sw' ? 'Matukio' : 'News & Events'; ?></span></a></li>
+            <li class="navbar-item"><a href="<?php echo app_web_path('contact'); ?>" class="navbar-link"><i class="fas fa-envelope" aria-hidden="true"></i><span><?php echo $lang === 'sw' ? 'Wasiliana Nasi' : 'Contact Us'; ?></span></a></li>
+            <?php endif; ?>
             <?php if ($is_guest): ?>
             <li class="navbar-item"><a href="<?php echo app_web_path('school-register.php'); ?>" class="navbar-link"><i class="fas fa-school" aria-hidden="true"></i><span><?php echo $lang === 'sw' ? 'Sajili Shule' : 'Register a school'; ?></span></a></li>
             <li class="navbar-item"><a href="<?php echo app_web_path('independent-register.php'); ?>" class="navbar-link"><i class="fas fa-child" aria-hidden="true"></i><span><?php echo $lang === 'sw' ? 'Kujifunza Binafsi' : 'Independent learning'; ?></span></a></li>

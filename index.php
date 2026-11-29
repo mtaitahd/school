@@ -37,10 +37,10 @@ $heroAccentTitle = implode(' ', array_slice($titleParts, 2));
     <link rel="icon" type="image/png" href="assets/images/logo.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Nunito+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="css/style.css?v=20261129-6">
-    <link rel="stylesheet" href="css/homepage.css?v=20261129-5">
+    <link rel="stylesheet" href="css/homepage.css?v=20261129-6">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 <body class="page-child page-home-redesign">
@@ -64,7 +64,7 @@ $heroAccentTitle = implode(' ', array_slice($titleParts, 2));
             <div class="kyh-hero-veil" aria-hidden="true"></div>
             <div class="kyh-container kyh-hero-inner">
                 <div class="kyh-hero-copy">
-                    <p class="kyh-eyebrow kyh-eyebrow-light"><span></span><?php echo $current_lang === 'sw' ? 'ANZA SAFARI YA HISABATI' : 'A HAPPY START TO MATHEMATICS'; ?></p>
+                    <p class="kyh-eyebrow kyh-eyebrow-light"><span></span><?php echo $current_lang === 'sw' ? 'JIFUNZE · FURAHIA · FANIKIWA' : 'LEARN · ENJOY · SUCCEED'; ?></p>
                     <h1 id="kyh-hero-title"><?php echo htmlspecialchars($heroLeadTitle); ?><em><?php echo htmlspecialchars($heroAccentTitle); ?></em></h1>
                     <p class="kyh-hero-lead"><?php echo htmlspecialchars($t['hero_sub']); ?></p>
                     <div class="kyh-hero-actions">
@@ -87,9 +87,12 @@ $heroAccentTitle = implode(' ', array_slice($titleParts, 2));
             <div class="kyh-hero-accent" aria-hidden="true"><i></i><i></i><i></i></div>
         </section>
 
+        <div class="kyh-reference-below-hero">
+        <div class="kyh-reference-feature-column">
         <section class="kyh-benefits" id="why-kyh" aria-labelledby="benefits-title">
             <div class="kyh-container">
                 <div class="kyh-section-heading">
+                    <p class="kyh-eyebrow"><span></span><?php echo $current_lang === 'sw' ? 'KWANINI SISI' : 'WHY US'; ?></p>
                     <h2 id="benefits-title"><?php echo $current_lang === 'sw' ? 'Mwanzo mzuri wa kujifunza hisabati.' : 'A brighter beginning with maths.'; ?></h2>
                     <p><?php echo $current_lang === 'sw' ? 'Shughuli rahisi, za kuvutia na zinazowasaidia watoto kujenga uelewa hatua kwa hatua.' : 'Simple, engaging activities help children build confidence with numbers one step at a time.'; ?></p>
                 </div>
@@ -125,13 +128,10 @@ $heroAccentTitle = implode(' ', array_slice($titleParts, 2));
                 </div>
             </div>
         </section>
+        </div>
 
-        <section class="kyh-updates" id="updates" aria-labelledby="updates-title">
-            <div class="kyh-container">
-                <div class="kyh-section-heading kyh-section-heading-row">
-                    <div><h2 id="updates-title"><?php echo $current_lang === 'sw' ? 'Habari na matukio.' : 'Notes & events.'; ?></h2></div>
-                    <p><?php echo $current_lang === 'sw' ? 'Fuata taarifa, maelezo na matukio yanayohusu jumuiya yetu ya kujifunza.' : 'Keep up with learning notes, announcements and upcoming events.'; ?></p>
-                </div>
+        <aside class="kyh-updates" id="updates" aria-labelledby="updates-title">
+                <div class="kyh-updates-heading"><p class="kyh-eyebrow"><span></span><?php echo $current_lang === 'sw' ? 'TAARIFA' : 'LATEST UPDATES'; ?></p><h2 id="updates-title"><?php echo $current_lang === 'sw' ? 'Habari na matukio' : 'Notes & events'; ?></h2><span class="kyh-updates-rule"></span></div>
                 <div class="kyh-updates-grid">
                     <div class="kyh-notes-area">
                         <?php if ($kyh_notes): ?><div class="kyh-note-grid">
@@ -156,6 +156,13 @@ $heroAccentTitle = implode(' ', array_slice($titleParts, 2));
                         <a class="kyh-events-link" href="events"><?php echo $current_lang === 'sw' ? 'Matukio yote' : 'All events'; ?><i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                     </aside>
                 </div>
+        </aside>
+        </div>
+
+        <section class="kyh-about-preview" aria-labelledby="about-preview-title">
+            <div class="kyh-container kyh-about-preview-inner">
+                <div class="kyh-about-preview-photo"><img src="assets/images/1.jpeg" alt="Children learning mathematics together with colourful abacuses" loading="lazy"><span class="kyh-about-years"><strong>480+</strong><small><?php echo $current_lang === 'sw' ? 'Shughuli za kujifunza' : 'Learning activities'; ?></small></span></div>
+                <div class="kyh-about-preview-copy"><p class="kyh-eyebrow"><span></span><?php echo $current_lang === 'sw' ? 'KUHUSU SISI' : 'ABOUT US'; ?></p><h2 id="about-preview-title"><?php echo $current_lang === 'sw' ? 'Kujifunza hisabati kwa furaha na vitendo.' : 'Making mathematics joyful and practical.'; ?></h2><p><?php echo $current_lang === 'sw' ? 'Kona Ya Hisabati ni jukwaa la kidijitali linalowasaidia watoto wa Tanzania kujifunza hisabati ya elimu ya awali kupitia shughuli shirikishi na rafiki kwa mtoto.' : 'Kona Ya Hisabati helps Tanzanian early learners discover the joy of mathematics through interactive, child-friendly digital activities designed for Pre-Primary education.'; ?></p><a class="kyh-about-link" href="about?lang=<?php echo urlencode($current_lang); ?>"><?php echo $current_lang === 'sw' ? 'Kuhusu Kona Ya Hisabati' : 'Learn more about us'; ?><i class="fas fa-arrow-right" aria-hidden="true"></i></a></div>
             </div>
         </section>
 
