@@ -52,7 +52,7 @@ $upcoming_events = $database->fetchAll("SELECT id, event_title, event_date, even
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/public-details.css?v=20261130-1">
+    <link rel="stylesheet" href="css/public-details.css?v=20261130-2">
 </head>
 <body class="page-child page-story-detail">
     <?php include 'php/includes/header.php'; ?>

@@ -857,9 +857,18 @@ body.page-home-redesign .kyh-hero-stats span {
 /* Give the two homepage navigation bars more room on wide screens. */
 body.page-home-redesign .kyh-utility-inner,
 body.page-home-redesign .kyh-nav-inner {
-    width:min(1560px,calc(100% - 32px));
+    width:min(1680px,calc(100% - 24px));
+}
+body.page-home-redesign .kyh-nav-inner { min-height:88px; }
+body.page-home-redesign .kyh-nav-brand img { width:62px; height:62px; }
+body.page-home-redesign .kyh-navbar .navbar-link { min-height:88px; }
+@media (max-width:900px) {
+    body.page-home-redesign .kyh-nav-inner { min-height:76px; }
+    body.page-home-redesign .kyh-navbar .navbar-link { min-height:46px; }
 }
 @media (max-width:600px) {
     body.page-home-redesign .kyh-utility-inner,
     body.page-home-redesign .kyh-nav-inner { width:calc(100% - 28px); }
+    body.page-home-redesign .kyh-nav-inner { min-height:68px; }
+    body.page-home-redesign .kyh-nav-brand img { width:43px; height:43px; }
 }

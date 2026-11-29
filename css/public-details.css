@@ -98,3 +98,20 @@
     .page-story-detail .kyh-article-card { padding-top:0; }
     .page-story-detail .kyh-article-title { font-size:1.55rem; }
 }
+
+/* Slightly wider shared bars and a larger logo on desktop. */
+.page-story-detail .kyh-utility-inner,
+.page-story-detail .kyh-nav-inner { width:min(1680px,calc(100% - 24px)); }
+.page-story-detail .kyh-nav-inner { min-height:88px; }
+.page-story-detail .kyh-navbar.navbar-modern { min-height:88px; }
+.page-story-detail .kyh-nav-brand img { width:66px; height:66px; }
+.page-story-detail .kyh-navbar .navbar-link { min-height:88px; }
+@media (max-width:900px) {
+    .page-story-detail .kyh-nav-inner,.page-story-detail .kyh-navbar.navbar-modern { min-height:76px; }
+    .page-story-detail .kyh-navbar .navbar-link { min-height:46px; }
+}
+@media (max-width:680px) {
+    .page-story-detail .kyh-utility-inner,.page-story-detail .kyh-nav-inner { width:calc(100% - 30px); }
+    .page-story-detail .kyh-nav-inner,.page-story-detail .kyh-navbar.navbar-modern { min-height:68px; }
+    .page-story-detail .kyh-nav-brand img { width:43px; height:43px; }
+}
