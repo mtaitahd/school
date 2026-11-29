@@ -31,7 +31,7 @@ function tenant_require_school_admin(): array
 
 function tenant_require_super_admin(): void
 {
-    if (!auth_is_logged_in() || !in_array(auth_role(), ['super_admin', 'admin'], true)) {
+    if (!auth_is_logged_in() || auth_role() !== 'super_admin') {
         http_response_code(403);
         exit('Access denied.');
     }

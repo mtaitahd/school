@@ -6,8 +6,8 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 require_once __DIR__ . '/../php/db_connection.php';
 
-// Check if user is logged in and is admin
-if (!isset($_SESSION['user_id']) || !in_array($_SESSION['role'] ?? '', ['admin', 'super_admin'], true)) {
+// Only a Super Admin may manage platform-wide user accounts.
+if (!isset($_SESSION['user_id']) || !in_array($_SESSION['role'] ?? '', ['super_admin'], true)) {
     header('Location: index');
     exit;
 }
@@ -143,8 +143,7 @@ $lang_page = 'users.php';
                                 <option value="teacher">Teacher</option>
                                 <option value="parent">Parent</option>
                                 <option value="learner">Learner</option>
-                                <option value="admin">Admin</option>
-                                <?php if (in_array($_SESSION['role'] ?? '', ['admin', 'super_admin'], true)): ?><option value="super_admin">Super Admin</option><?php endif; ?>
+                                <?php if (in_array($_SESSION['role'] ?? '', ['super_admin'], true)): ?><option value="super_admin">Super Admin</option><?php endif; ?>
                             </select>
                         </div>
                         <div class="mb-3">
@@ -200,8 +199,7 @@ $lang_page = 'users.php';
                                 <option value="teacher">Teacher</option>
                                 <option value="parent">Parent</option>
                                 <option value="learner">Learner</option>
-                                <option value="admin">Admin</option>
-                                <?php if (in_array($_SESSION['role'] ?? '', ['admin', 'super_admin'], true)): ?><option value="super_admin">Super Admin</option><?php endif; ?>
+                                <?php if (in_array($_SESSION['role'] ?? '', ['super_admin'], true)): ?><option value="super_admin">Super Admin</option><?php endif; ?>
                             </select>
                         </div>
                         <div class="mb-3">

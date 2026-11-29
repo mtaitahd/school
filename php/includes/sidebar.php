@@ -44,7 +44,7 @@ switch ($role) {
         ];
         break;
     case 'admin':
-        $subtitle = 'ADMIN';
+        $subtitle = auth_role() === 'super_admin' ? 'SUPER ADMIN' : 'ADMIN';
         $items = [
             ['id' => 'dashboard', 'href' => $role_prefix . 'dashboard', 'icon' => 'fa-tachometer-alt', 'label' => 'Dashboard'],
             ['id' => 'announcements', 'href' => $role_prefix . 'announcements', 'icon' => 'fa-bullhorn', 'label' => 'Announcements'],
@@ -74,7 +74,7 @@ switch ($role) {
 $logout_href = app_in_role_folder($role) ? '../logout' : 'logout';
 $logo_src = app_in_role_folder($role) ? '../assets/images/logo.png' : 'assets/images/logo.png';
 $home_href = app_in_role_folder($role) ? '../index?lang=' . urlencode($lang) : 'index?lang=' . urlencode($lang);
-$role_label = ucfirst($role);
+$role_label = auth_role() === 'super_admin' ? 'Super Admin' : ucfirst($role);
 ?><ul class="navbar-nav sidebar sidebar-light accordion" id="accordionSidebar">
     <a class="sidebar-brand d-flex align-items-center justify-content-center" href="<?php echo htmlspecialchars($home_href); ?>">
         <div class="sidebar-brand-icon">

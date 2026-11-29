@@ -4,7 +4,7 @@ require_once __DIR__ . '/../php/db_connection.php';
 require_once __DIR__ . '/../php/includes/auth.php';
 require_once __DIR__ . '/../php/includes/subscription.php';
 
-auth_require_role(['admin', 'super_admin'], 'index');
+auth_require_role(['super_admin'], 'index');
 
 $mode = $_GET['mode'] ?? 'all';
 if (!in_array($mode, ['all', 'paid'], true)) {

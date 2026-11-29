@@ -1,7 +1,7 @@
 <?php
 $base = $base_path ?? '';
 $lang = $current_lang ?? 'en';
-$role_label = ucfirst($dashboard_role ?? auth_role());
+$role_label = auth_role() === 'super_admin' ? 'Super Admin' : ucfirst($dashboard_role ?? auth_role());
 $dashboard_page_title = $dashboard_page_title ?? '';
 $display_name = auth_display_name() ?: strtoupper($dashboard_role ?? auth_role());
 

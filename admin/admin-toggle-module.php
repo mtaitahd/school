@@ -7,7 +7,7 @@ require_once __DIR__ . '/../php/includes/auth.php';
 
 sec_require_rate_limit();
 
-auth_require_role(['admin', 'super_admin'], 'index');
+auth_require_role(['super_admin'], 'index');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: dashboard');

@@ -8,13 +8,16 @@ if (empty($dashboard_role)) {
     $dashboard_role = auth_role();
 }
 
-$allowed = ['teacher', 'parent', 'learner', 'admin'];
+$allowed = ['teacher', 'parent', 'learner', 'admin', 'super_admin'];
 if (!in_array($dashboard_role, $allowed, true)) {
     header('Location: ' . ($base_path ?? '') . 'index');
     exit;
 }
 
-if (auth_role() !== $dashboard_role) {
+// The shared platform tools still use the legacy Admin layout, but only a
+// Super Admin may open those pages now. Normal Admin accounts are not elevated.
+$platformToolsAccess = $dashboard_role === 'admin' && auth_role() === 'super_admin';
+if (auth_role() !== $dashboard_role && !$platformToolsAccess) {
     $login_map = [
         'teacher' => ($base_path ?? '') . 'teacher/login',
         'parent' => ($base_path ?? '') . 'parent/login',

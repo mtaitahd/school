@@ -7,7 +7,7 @@ require_once __DIR__ . '/../php/includes/auth.php';
 sec_require_rate_limit();
 header('Content-Type: application/json');
 
-if (auth_role() !== 'admin') {
+if (auth_role() !== 'super_admin') {
     http_response_code(403);
     echo json_encode(['error' => 'Unauthorized']);
     exit;

@@ -6,7 +6,7 @@ require_once __DIR__ . '/../php/db_connection.php';
 require_once __DIR__ . '/../php/includes/auth.php';
 
 sec_require_rate_limit();
-auth_require_role(['admin', 'super_admin'], 'index');
+auth_require_role(['super_admin'], 'index');
 
 $error_log_path = __DIR__ . '/../logs/php_errors.log';
 $rate_limit_dir = __DIR__ . '/../logs/ratelimit/';

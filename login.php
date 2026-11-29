@@ -11,6 +11,12 @@ sec_send_headers();
 // Get role from URL parameter
 $requested_role = isset($_GET['role']) ? $_GET['role'] : '';
 
+if (isset($_SESSION['user_id']) && ($_SESSION['role'] ?? '') === 'admin') {
+    sec_session_destroy();
+    header('Location: login.php?access=admin-role-disabled');
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' && $requested_role === 'parent') {
     header('Location: parent/login');
     exit;
@@ -27,8 +33,6 @@ if (isset($_SESSION['user_id'])) {
         header('Location: teacher/dashboard');
     } elseif ($role === 'parent') {
         header('Location: parent/dashboard');
-    } elseif ($role === 'admin') {
-        header('Location: admin/dashboard');
     } elseif ($role === 'super_admin') {
         header('Location: super-admin/dashboard');
     } elseif ($role === 'school_admin') {
@@ -41,7 +45,9 @@ if (isset($_SESSION['user_id'])) {
     exit;
 }
 
-$error = '';
+$error = ($_GET['access'] ?? '') === 'admin-role-disabled'
+    ? 'The legacy Admin role no longer has platform access. Please use a Super Admin account.'
+    : '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_require();
@@ -68,26 +74,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ($user && $schoolReady && password_verify($password, $user['password'])) {
-            sec_clear_login_rate_limit($username);
-            auth_login($user);
-
-            // Redirect based on role
-            if ($user['role'] === 'teacher') {
-                header('Location: teacher/dashboard');
-            } elseif ($user['role'] === 'parent') {
-                header('Location: parent/dashboard');
-            } elseif ($user['role'] === 'admin') {
-                header('Location: admin/dashboard');
-            } elseif ($user['role'] === 'super_admin') {
-                header('Location: super-admin/dashboard');
-            } elseif ($user['role'] === 'school_admin') {
-                header('Location: school/dashboard');
-            } elseif ($user['role'] === 'learner') {
-                header('Location: learner/dashboard');
+            if ($user['role'] === 'admin') {
+                $error = 'This legacy Admin account no longer has platform access. Please use a Super Admin account.';
             } else {
-                header('Location: index');
+                sec_clear_login_rate_limit($username);
+                auth_login($user);
+
+                // Redirect based on role
+                if ($user['role'] === 'teacher') {
+                    header('Location: teacher/dashboard');
+                } elseif ($user['role'] === 'parent') {
+                    header('Location: parent/dashboard');
+                } elseif ($user['role'] === 'super_admin') {
+                    header('Location: super-admin/dashboard');
+                } elseif ($user['role'] === 'school_admin') {
+                    header('Location: school/dashboard');
+                } elseif ($user['role'] === 'learner') {
+                    header('Location: learner/dashboard');
+                } else {
+                    header('Location: index');
+                }
+                exit;
             }
-            exit;
         } else {
             $error = 'Invalid username or password.';
         }

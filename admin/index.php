@@ -11,10 +11,11 @@ sec_send_headers();
 // Check if user is already logged in
 if (isset($_SESSION['user_id'])) {
     $role = $_SESSION['role'];
-    if ($role === 'admin') {
-        header('Location: dashboard');
-    } elseif ($role === 'super_admin') {
+    if ($role === 'super_admin') {
         header('Location: ../super-admin/dashboard.php');
+    } elseif ($role === 'admin') {
+        sec_session_destroy();
+        header('Location: ../login.php?access=admin-role-disabled');
     } else {
         header('Location: ../index');
     }
@@ -34,16 +35,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (!sec_login_rate_limit($username)) {
         $error = 'Too many login attempts. Please try again in 15 minutes.';
     } else {
-        // Check database for admin user
+        // Only Super Admin accounts may use the platform administration login.
         $user = $database->fetchOne(
-            "SELECT * FROM users WHERE LOWER(username) = LOWER(?) AND role IN ('admin','super_admin') AND is_active = 1",
+            "SELECT * FROM users WHERE LOWER(username) = LOWER(?) AND role = 'super_admin' AND is_active = 1",
             [$username]
         );
 
         if ($user && password_verify($password, $user['password'])) {
             sec_clear_login_rate_limit($username);
             auth_login($user);
-            header('Location: ' . ($user['role'] === 'super_admin' ? '../super-admin/dashboard.php' : 'dashboard'));
+            header('Location: ../super-admin/dashboard.php');
             exit;
         } else {
             $error = 'Invalid username or password.';
@@ -56,7 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Login - Kona Ya Hisabati</title>
+    <title>Super Admin Login - Kona Ya Hisabati</title>
     <link rel="icon" type="image/png" href="../assets/images/logo.png">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -68,7 +69,7 @@ $auth_base = '../';
 include '../php/includes/auth-split-start.php';
 ?>
             <header class="auth-form-header">
-                <h1 class="auth-form-title">Admin Login</h1>
+                <h1 class="auth-form-title">Super Admin Login</h1>
                 <p class="auth-form-subtitle">System administration � enter your credentials to access the admin dashboard</p>
             </header>
 

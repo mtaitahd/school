@@ -2,8 +2,8 @@
 session_start();
 require_once __DIR__ . '/../php/db_connection.php';
 
-// Check if user is logged in and is admin
-if (!isset($_SESSION['user_id']) || !in_array($_SESSION['role'] ?? '', ['admin', 'super_admin'], true)) {
+// Only a Super Admin may access platform-wide administration.
+if (!isset($_SESSION['user_id']) || !in_array($_SESSION['role'] ?? '', ['super_admin'], true)) {
     header('Location: index');
     exit;
 }

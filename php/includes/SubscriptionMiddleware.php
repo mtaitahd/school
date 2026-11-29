@@ -39,8 +39,8 @@ class SubscriptionMiddleware {
 
         $role = auth_role();
 
-        // Admins and teachers always have access
-        if (in_array($role, ['admin', 'teacher'], true)) return true;
+        // Super Admins and teachers always have access
+        if (in_array($role, ['super_admin', 'teacher'], true)) return true;
 
         // Learners get access through their parent (or their own subscription if unlinked)
         if ($role === 'learner') {

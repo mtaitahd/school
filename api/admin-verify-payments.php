@@ -9,7 +9,7 @@ require_once __DIR__ . '/../php/includes/csrf.php';
 
 header('Content-Type: application/json');
 
-auth_require_role(['admin'], '../login.php');
+auth_require_role(['super_admin'], '../login.php');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);

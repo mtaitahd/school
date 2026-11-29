@@ -60,9 +60,14 @@ function auth_can(string $permission, ?string $resourceType = null, ?int $resour
     $userId = auth_user_id();
     $role = auth_role();
 
-    // Admins have all permissions
-    if (in_array($role, ['admin', 'super_admin'], true)) {
+    // Only the platform Super Admin has unrestricted permissions.
+    if ($role === 'super_admin') {
         return true;
+    }
+
+    // Legacy Admin accounts no longer receive platform permissions.
+    if ($role === 'admin') {
+        return false;
     }
 
     // Check specific permission in database
@@ -125,8 +130,8 @@ function auth_can_create(string $resourceType, ?int $resourceId = null): bool {
     $userId = auth_user_id();
     $role = auth_role();
 
-    // Admins can create everything
-    if (in_array($role, ['admin', 'super_admin'], true)) {
+    // Only Super Admins can create platform resources.
+    if (in_array($role, ['super_admin'], true)) {
         return true;
     }
 
@@ -164,8 +169,8 @@ function auth_can_update(string $resourceType, ?int $resourceId = null): bool {
     $userId = auth_user_id();
     $role = auth_role();
 
-    // Admins can update everything
-    if (in_array($role, ['admin', 'super_admin'], true)) {
+    // Only Super Admins can update platform resources.
+    if (in_array($role, ['super_admin'], true)) {
         return true;
     }
 
@@ -203,8 +208,8 @@ function auth_can_delete(string $resourceType, ?int $resourceId = null): bool {
     $userId = auth_user_id();
     $role = auth_role();
 
-    // Admins can delete everything
-    if (in_array($role, ['admin', 'super_admin'], true)) {
+    // Only Super Admins can delete platform resources.
+    if (in_array($role, ['super_admin'], true)) {
         return true;
     }
 
