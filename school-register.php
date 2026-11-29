@@ -124,8 +124,9 @@ include 'php/includes/auth-split-start.php';
                 <?php if ($submitted): ?>
                     <div class="alert alert-success" role="status">
                         <h2 class="h5">Application submitted</h2>
-                        <p>Your school is pending review. The administrator account will be activated after approval.</p>
-                        <a href="login.php">Go to login</a>
+                        <p>Your school application is awaiting Super Admin approval. You can sign in after it has been approved and your administrator account is activated.</p>
+                        <p class="mb-2">Administrator username: <strong><?php echo htmlspecialchars($username ?? '', ENT_QUOTES, 'UTF-8'); ?></strong></p>
+                        <a href="login.php">Go to login after approval</a>
                     </div>
                 <?php else: ?>
                     <?php if ($error): ?>

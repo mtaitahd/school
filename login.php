@@ -60,41 +60,67 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (!sec_login_rate_limit($username)) {
         $error = 'Too many login attempts. Please try again in 15 minutes.';
     } else {
-        // Check database for user
+        // Fetch inactive accounts too so a valid school-admin password can get
+        // a useful pending/suspended message instead of a misleading login error.
         $user = $database->fetchOne(
-            "SELECT * FROM users WHERE LOWER(username) = LOWER(?) AND is_active = 1",
+            "SELECT * FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1",
             [$username]
         );
 
-        $schoolReady = true;
-        if ($user && !empty($user['school_id'])) {
-            $school = $database->fetchOne("SELECT school_id FROM schools WHERE school_id = ? AND status = 'active'", [(int)$user['school_id']]);
-            $membership = $school ? $database->fetchOne("SELECT membership_id FROM school_memberships WHERE school_id = ? AND user_id = ? AND membership_role = ? AND status = 'active'", [$school['school_id'], $user['user_id'], $user['role']]) : null;
-            $schoolReady = (bool)($school && $membership);
-        }
-
-        if ($user && $schoolReady && password_verify($password, $user['password'])) {
+        if ($user && password_verify($password, $user['password'])) {
+            sec_clear_login_rate_limit($username);
             if ($user['role'] === 'admin') {
                 $error = 'This legacy Admin account no longer has platform access. Please use a Super Admin account.';
-            } else {
-                sec_clear_login_rate_limit($username);
-                auth_login($user);
+            } elseif ($user['role'] === 'school_admin') {
+                $school = !empty($user['school_id'])
+                    ? $database->fetchOne('SELECT school_id, status FROM schools WHERE school_id = ?', [(int)$user['school_id']])
+                    : null;
+                $membership = $school
+                    ? $database->fetchOne("SELECT status FROM school_memberships WHERE school_id = ? AND user_id = ? AND membership_role = 'school_admin' ORDER BY membership_id DESC LIMIT 1", [$school['school_id'], $user['user_id']])
+                    : null;
 
-                // Redirect based on role
-                if ($user['role'] === 'teacher') {
-                    header('Location: teacher/dashboard');
-                } elseif ($user['role'] === 'parent') {
-                    header('Location: parent/dashboard');
-                } elseif ($user['role'] === 'super_admin') {
-                    header('Location: admin/dashboard.php');
-                } elseif ($user['role'] === 'school_admin') {
-                    header('Location: school/dashboard');
-                } elseif ($user['role'] === 'learner') {
-                    header('Location: learner/dashboard');
+                if (!$school) {
+                    $error = 'We could not find this school account. Please contact the platform administrator.';
+                } elseif ($school['status'] === 'pending' || ($membership && $membership['status'] === 'pending')) {
+                    $error = 'Your school application is awaiting Super Admin approval. You can sign in after it has been approved.';
+                } elseif ($school['status'] === 'rejected') {
+                    $error = 'This school application was not approved. Please contact the platform administrator.';
+                } elseif ($school['status'] === 'suspended' || ($membership && $membership['status'] === 'suspended')) {
+                    $error = 'This school account is suspended. Please contact the platform administrator.';
+                } elseif ($school['status'] !== 'active' || !$membership || $membership['status'] !== 'active' || (int)$user['is_active'] !== 1) {
+                    $error = 'Your school account is not active yet. Please contact the platform administrator.';
                 } else {
-                    header('Location: index');
+                    auth_login($user);
+                    header('Location: school/dashboard');
+                    exit;
                 }
-                exit;
+            } else {
+                $schoolReady = (int)$user['is_active'] === 1;
+                if ($schoolReady && !empty($user['school_id'])) {
+                    $school = $database->fetchOne("SELECT school_id FROM schools WHERE school_id = ? AND status = 'active'", [(int)$user['school_id']]);
+                    $membership = $school ? $database->fetchOne("SELECT membership_id FROM school_memberships WHERE school_id = ? AND user_id = ? AND membership_role = ? AND status = 'active'", [$school['school_id'], $user['user_id'], $user['role']]) : null;
+                    $schoolReady = (bool)($school && $membership);
+                }
+
+                if (!$schoolReady) {
+                    $error = 'Invalid username or password.';
+                } else {
+                    auth_login($user);
+
+                    // Redirect based on role
+                    if ($user['role'] === 'teacher') {
+                        header('Location: teacher/dashboard');
+                    } elseif ($user['role'] === 'parent') {
+                        header('Location: parent/dashboard');
+                    } elseif ($user['role'] === 'super_admin') {
+                        header('Location: admin/dashboard.php');
+                    } elseif ($user['role'] === 'learner') {
+                        header('Location: learner/dashboard');
+                    } else {
+                        header('Location: index');
+                    }
+                    exit;
+                }
             }
         } else {
             $error = 'Invalid username or password.';
@@ -125,7 +151,7 @@ include 'php/includes/auth-split-start.php';
                 <?php elseif ($requested_role === 'parent'): ?>
                     <p class="auth-form-subtitle">Parent account &mdash; enter your credentials to access your dashboard</p>
                 <?php else: ?>
-                    <p class="auth-form-subtitle">Teacher &amp; parent sign in to Kona Ya Hisabati</p>
+                    <p class="auth-form-subtitle">School admins, teachers &amp; parents sign in to Kona Ya Hisabati</p>
                 <?php endif; ?>
             </header>
 
