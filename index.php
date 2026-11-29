@@ -40,7 +40,7 @@ try {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/home.css">
+    <link rel="stylesheet" href="css/home.css?v=20261129-1">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 <body class="page-child">
@@ -88,9 +88,10 @@ try {
         <div class="hero-orb hero-orb-3"></div>
         <div class="hero-overlay">
             <div class="container">
-                <div class="row align-items-center justify-content-center">
-                    <div class="col-lg-8 text-center">
+                <div class="row align-items-center justify-content-between g-5">
+                    <div class="col-lg-6 text-start">
                         <div class="hero-content">
+                            <div class="hero-eyebrow"><i class="fas fa-sparkles"></i> <?php echo $current_lang === 'sw' ? 'Hisabati kwa furaha na vitendo' : 'Playful, practical mathematics'; ?></div>
                             <h1 id="heroTitle" class="hero-title-home">
                                 <?php echo htmlspecialchars($t['hero_title']); ?>
                             </h1>
@@ -123,6 +124,12 @@ try {
                             </div>
                         </div>
                     </div>
+                    <div class="col-lg-5 hero-art-column" aria-hidden="true">
+                        <div class="hero-art-frame">
+                            <img src="assets/images/1.jpeg" alt="" fetchpriority="high">
+                            <div class="hero-art-note"><span class="hero-art-note-icon"><i class="fas fa-shapes"></i></span><span><strong><?php echo $current_lang === 'sw' ? 'Jifunze kwa kucheza' : 'Learning through play'; ?></strong><small><?php echo $current_lang === 'sw' ? 'Shughuli za hisabati kwa watoto' : 'Math activities made for young learners'; ?></small></span></div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -141,6 +148,11 @@ try {
                 <!-- Notes Column -->
                 <div class="col-lg-7 reveal-left">
                     <div class="row g-4">
+                        <?php if (empty($kyh_notes)): ?>
+                        <div class="col-12">
+                            <div class="home-empty-state"><span><i class="fas fa-book-open"></i></span><strong><?php echo $current_lang === 'sw' ? 'Maelezo mapya yataonekana hapa' : 'New learning notes will appear here'; ?></strong><p><?php echo $current_lang === 'sw' ? 'Rudi tena kuona masasisho kutoka Kona Ya Hisabati.' : 'Check back for the latest updates from Kona Ya Hisabati.'; ?></p></div>
+                        </div>
+                        <?php endif; ?>
                         <?php foreach ($kyh_notes as $n): ?>
                         <div class="col-md-6">
                             <a href="notes?id=<?php echo (int) $n['id']; ?>" class="note-card-home" style="text-decoration:none;color:inherit;display:block;">
@@ -278,6 +290,7 @@ try {
     </section>
 
     <?php $gov_count = !empty($kyh_governance) ? count($kyh_governance) : 0; ?>
+    <?php if (!empty($kyh_governance)): ?>
     <section class="governance-section-home">
         <div class="container-child">
             <div class="section-heading-home reveal">
@@ -332,8 +345,10 @@ try {
             <?php endif; ?>
         </div>
     </section>
+    <?php endif; ?>
 
     <!-- View All Governance Modal -->
+    <?php if (!empty($kyh_governance)): ?>
     <div class="modal fade" id="governanceAllModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-centered">
             <div class="modal-content" style="border-radius:0;">
@@ -375,6 +390,7 @@ try {
             </div>
         </div>
     </div>
+    <?php endif; ?>
 
     <button type="button" class="scroll-top-btn" id="scrollTopBtn" aria-label="Scroll to top">
         <i class="fas fa-chevron-up"></i>
