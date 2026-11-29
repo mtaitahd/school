@@ -12,12 +12,15 @@ require_once __DIR__ . '/php/includes/settings.php';
 
 $kyh_notes = $kyh_events = $kyh_ticker_items = $kyh_governance = $benefit_cards = [];
 $total_students = 0;
+$total_schools = 0;
 try {
     require_once __DIR__ . '/php/includes/announcements-data.php';
     $kyh_notes = $database->fetchAll("SELECT id, title, slug, featured_image, short_description, publish_date, created_at FROM notes WHERE status = 'published' ORDER BY COALESCE(publish_date, created_at) DESC LIMIT 3");
     $kyh_events = $database->fetchAll("SELECT id, event_title, event_date, event_time FROM events WHERE status = 'published' AND event_date >= CURDATE() ORDER BY event_date ASC LIMIT 4");
     $studentRow = $database->fetchOne("SELECT COUNT(*) AS count FROM users WHERE role = 'learner'");
     $total_students = (int) ($studentRow['count'] ?? 0);
+    $schoolRow = $database->fetchOne("SELECT COUNT(*) AS count FROM schools WHERE status = 'active'");
+    $total_schools = (int) ($schoolRow['count'] ?? 0);
     $benefit_cards = $database->fetchAll("SELECT * FROM benefit_cards WHERE is_active = 1 ORDER BY sort_order ASC, id ASC");
 } catch (Exception $e) {
     error_log('Homepage data load error: ' . $e->getMessage());
@@ -40,7 +43,7 @@ $heroAccentTitle = implode(' ', array_slice($titleParts, 2));
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="css/style.css?v=20261129-6">
-    <link rel="stylesheet" href="css/homepage.css?v=20261130-1">
+    <link rel="stylesheet" href="css/homepage.css?v=20261130-2">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 <body class="page-child page-home-redesign">
@@ -72,9 +75,8 @@ $heroAccentTitle = implode(' ', array_slice($titleParts, 2));
                         <a href="#why-kyh" class="kyh-button kyh-button-outline"><?php echo $current_lang === 'sw' ? 'Gundua jukwaa' : 'Explore the platform'; ?><i class="fas fa-arrow-down" aria-hidden="true"></i></a>
                     </div>
                     <div class="kyh-hero-stats" aria-label="Platform highlights">
-                        <div><strong><?php echo number_format($total_students); ?>+</strong><span><?php echo $current_lang === 'sw' ? 'Wanafunzi' : 'Learners'; ?></span></div>
-                        <div><strong>480+</strong><span><?php echo $current_lang === 'sw' ? 'Shughuli' : 'Activities'; ?></span></div>
-                        <div><strong>SW / EN</strong><span><?php echo $current_lang === 'sw' ? 'Lugha mbili' : 'Bilingual'; ?></span></div>
+                        <div><strong><?php echo number_format($total_schools); ?></strong><span><?php echo $current_lang === 'sw' ? 'Shule' : 'Schools'; ?></span></div>
+                        <div><strong><?php echo number_format($total_students); ?></strong><span><?php echo $current_lang === 'sw' ? 'Wanafunzi' : 'Learners'; ?></span></div>
                     </div>
                 </div>
                 <div class="kyh-hero-note"><span><i class="fas fa-shapes" aria-hidden="true"></i></span><div><strong><?php echo $current_lang === 'sw' ? 'Hisabati kwa vitendo' : 'Maths through play'; ?></strong></div></div>
