@@ -872,3 +872,34 @@ body.page-home-redesign .kyh-navbar .navbar-link { min-height:88px; }
     body.page-home-redesign .kyh-nav-inner { min-height:68px; }
     body.page-home-redesign .kyh-nav-brand img { width:43px; height:43px; }
 }
+
+@media (max-width:600px) {
+    body.page-home-redesign .kyh-nav-inner { justify-content:space-between; }
+    body.page-home-redesign .kyh-navbar .hamburger-btn {
+        order:2;
+        flex:0 0 40px;
+        width:40px;
+        height:40px;
+        margin-left:auto;
+    }
+    body.page-home-redesign .kyh-nav-tools {
+        order:1;
+        flex:0 0 auto;
+        gap:0;
+        margin:0;
+    }
+    body.page-home-redesign .kyh-hero-actions {
+        display:flex;
+        width:100%;
+        align-items:center;
+        justify-content:center;
+        flex-direction:column;
+        gap:10px;
+        margin-inline:auto;
+    }
+    body.page-home-redesign .kyh-hero-actions .kyh-button {
+        width:min(100%,320px);
+        justify-content:center;
+        text-align:center;
+    }
+}
