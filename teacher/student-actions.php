@@ -4,6 +4,7 @@ require_once __DIR__ . '/../php/includes/security.php';
 require_once __DIR__ . '/../php/includes/csrf.php';
 require_once __DIR__ . '/../php/db_connection.php';
 require_once __DIR__ . '/../php/claim_code_generator.php';
+require_once __DIR__ . '/../php/learner_credentials.php';
 require_once __DIR__ . '/../php/sms_service.php';
 
 sec_require_rate_limit();
@@ -56,19 +57,7 @@ if ($existingName) {
 }
 
 // Auto-generate username in SMART/chil/NNN format
-$maxNum = $database->fetchOne(
-    "SELECT COALESCE(MAX(CAST(SUBSTRING(username, 12) AS UNSIGNED)), 0) + 1 as next_num
-     FROM users WHERE role = 'learner' AND (school_id = ? OR (school_id IS NULL AND ? IS NULL)) AND username LIKE 'SMART/chil/%'",
-    [$school_id,$school_id]
-);
-$username = 'SMART/chil/' . str_pad((string) ($maxNum['next_num'] ?? 1), 3, '0', STR_PAD_LEFT);
-// Ensure uniqueness (race condition guard)
-$suffix = 0;
-$base = $username;
-while ($database->fetchOne('SELECT user_id FROM users WHERE LOWER(username) = LOWER(?)', [$username])) {
-    $suffix++;
-    $username = $base . '.' . $suffix;
-}
+$username = learner_next_username($database);
 
 // Auto-generate password
 $password = bin2hex(random_bytes(8)) . '9A';
@@ -79,11 +68,17 @@ $claim_code = $codeGenerator->generateCode();
 
 $student_id = $database->insert(
     "INSERT INTO users (username, password, role, school_id, require_password_login, account_origin, first_name, last_name, age, gender, parent_phone, claim_code, claim_code_created_at)
-     VALUES (?, ?, 'learner', ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())",
-    [$username, $hashed, $school_id, $school_id ? 1 : 0, $school_id ? 'school' : 'legacy', $first_name, $last_name, $age, $gender, $parent_phone, $claim_code]
+     VALUES (?, ?, 'learner', ?, 1, ?, ?, ?, ?, ?, ?, ?, NOW())",
+    [$username, $hashed, $school_id, $school_id ? 'school' : 'legacy', $first_name, $last_name, $age, $gender, $parent_phone, $claim_code]
 );
 
 if ($student_id) {
+    $_SESSION['new_learner_credentials'] = [
+        'username' => $username,
+        'password' => $password,
+        'claim_code' => $claim_code,
+        'name' => $fullname,
+    ];
     $access_code = strtoupper(substr(md5(uniqid((string) mt_rand(), true)), 0, 8));
     $database->insert(
         'INSERT INTO student_access_codes (student_id, teacher_id, access_code) VALUES (?, ?, ?)',
@@ -99,7 +94,7 @@ if ($student_id) {
     if ($parent_phone !== '') {
         try {
             $sms = new SmsService();
-            $msg = "Kona Ya Hisabati: Your child account has been created. Username: $username, Claim Code: $claim_code. Use these to link your child on your parent dashboard.";
+            $msg = "Kona Ya Hisabati: Learner username: $username. Ask the school for the initial password. Claim code: $claim_code. Use the claim code to link your child on your parent dashboard.";
             $smsResult = $sms->sendSMS($parent_phone, $msg, 'parent_link', 'parent', $student_id);
             if (!$smsResult['success']) {
                 $smsErrorParam = '&sms_error=' . urlencode('Message not sent');
@@ -110,7 +105,7 @@ if ($student_id) {
             $smsErrorParam = '&sms_error=' . urlencode('Message not sent');
         }
     }
-    header('Location: ' . $redirect . '?success=1&code=' . urlencode($claim_code) . $smsErrorParam);
+    header('Location: ' . $redirect . '?success=1' . $smsErrorParam);
 } else {
     header('Location: ' . $redirect . '?error=create_failed');
 }

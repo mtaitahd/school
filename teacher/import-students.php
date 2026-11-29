@@ -6,6 +6,7 @@ require_once __DIR__ . '/../php/db_connection.php';
 require_once __DIR__ . '/../php/claim_code_generator.php';
 require_once __DIR__ . '/../php/sms_service.php';
 require_once __DIR__ . '/../php/includes/SpreadsheetReader.php';
+require_once __DIR__ . '/../php/learner_credentials.php';
 
 sec_require_rate_limit();
 
@@ -26,9 +27,9 @@ $classes = $database->fetchAll(
 if (isset($_GET['download_template'])) {
     $headers = ['username', 'first_name', 'last_name', 'password', 'phone', 'parent_phone'];
     $rows = [
-        ['', 'John', 'Doe', 'pass123', '+255700000000', '+255711000000'],
-        ['', 'Jane', 'Doe', 'pass456', '+255700000001', '+255711000001'],
-        ['', 'Kamau', 'Kip', 'pass789', '', ''],
+        ['', 'John', 'Doe', 'Learn123456', '+255700000000', '+255711000000'],
+        ['', 'Jane', 'Doe', 'Learn234567', '+255700000001', '+255711000001'],
+        ['', 'Kamau', 'Kip', 'Learn345678', '', ''],
     ];
 
     header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -67,6 +68,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $results[] = "Row " . ($index + 1) . ": Missing required fields (first_name, last_name, password)";
                 continue;
             }
+            if (strlen($password) < 10 || !preg_match('/[A-Za-z]/', $password) || !preg_match('/[0-9]/', $password)) {
+                $error_count++;
+                $results[] = "Row " . ($index + 1) . ": Password must have at least 10 characters, including a letter and a number.";
+                continue;
+            }
 
             // Check for duplicate name
             $existingName = $database->fetchOne(
@@ -81,18 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // Auto-generate username in SMART/chil/NNN format if not provided
             if (empty($username)) {
-                $maxNum = $database->fetchOne(
-                    "SELECT COALESCE(MAX(CAST(SUBSTRING(username, 12) AS UNSIGNED)), 0) + 1
-                     FROM users WHERE role = 'learner' AND (school_id = ? OR (school_id IS NULL AND ? IS NULL)) AND username LIKE 'SMART/chil/%'",
-                    [$school_id,$school_id]
-                );
-                $username = 'SMART/chil/' . str_pad((string) $maxNum, 3, '0', STR_PAD_LEFT);
-                $suffix = 0;
-                $base = $username;
-                while ($database->fetchOne('SELECT user_id FROM users WHERE LOWER(username) = LOWER(?)', [$username])) {
-                    $suffix++;
-                    $username = $base . '.' . $suffix;
-                }
+                $username = learner_next_username($database);
             }
 
             $existing = $database->fetchOne("SELECT user_id FROM users WHERE LOWER(username) = LOWER(?)", [$username]);
@@ -107,8 +102,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $claim_code = $codeGenerator->generateCode();
 
             $sql = "INSERT INTO users (username, password, role, school_id, require_password_login, account_origin, first_name, last_name, phone, parent_phone, claim_code, claim_code_created_at)
-                    VALUES (?, ?, 'learner', ?, ?, ?, ?, ?, ?, ?, ?, NOW())";
-            $student_id = $database->insert($sql, [$username, $hashed_password, $school_id, $school_id ? 1 : 0, $school_id ? 'school' : 'legacy', $first_name, $last_name, $phone, $parent_phone, $claim_code]);
+                    VALUES (?, ?, 'learner', ?, 1, ?, ?, ?, ?, ?, ?, NOW())";
+            $student_id = $database->insert($sql, [$username, $hashed_password, $school_id, $school_id ? 'school' : 'legacy', $first_name, $last_name, $phone, $parent_phone, $claim_code]);
 
             if ($student_id) {
                 $access_code = strtoupper(substr(md5(uniqid(mt_rand(), true)), 0, 8));
@@ -122,7 +117,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!empty($parent_phone)) {
                     try {
                         $smsService = new SmsService();
-                        $message = "Kona Ya Hisabati: Your child account has been created. Use this claim code to connect your child to your parent dashboard: $claim_code";
+                        $message = "Kona Ya Hisabati: Learner username: $username. Ask the school for the password from the roster. Claim code: $claim_code";
                         $smsService->sendSMS($parent_phone, $message, 'parent_link', 'parent', $student_id);
                     } catch (Exception $e) {
                         error_log("SMS sending failed: " . $e->getMessage());

@@ -7,6 +7,8 @@ require_once __DIR__ . '/../php/includes/migrate.php';
 ensure_schema_v2($database);
 require_once __DIR__ . '/../php/claim_code_generator.php';
 require_once __DIR__ . '/../php/sms_service.php';
+$newLearnerCredentials = $_SESSION['new_learner_credentials'] ?? null;
+unset($_SESSION['new_learner_credentials']);
 
 sec_require_rate_limit();
 
@@ -190,12 +192,12 @@ if (isset($_GET['edit'])) {
         </div>
     </div>
 
-    <?php if (isset($_GET['success'])): ?>
+    <?php if (isset($_GET['success']) && !$newLearnerCredentials): ?>
         <script>
             Swal.fire({
                 icon: 'success',
                 title: 'Student Created',
-                html: 'Student created! Claim code: <strong><?php echo htmlspecialchars($_GET['code'] ?? ''); ?></strong>',
+                text: 'Student created successfully.',
                 toast: true,
                 position: 'top-end',
                 showConfirmButton: false,
@@ -203,6 +205,22 @@ if (isset($_GET['edit'])) {
                 timerProgressBar: true
             });
         </script>
+    <?php endif; ?>
+    <?php if ($newLearnerCredentials): ?>
+        <section class="dashboard-card mb-30" aria-labelledby="learnerCredentialsHeading">
+            <div class="dashboard-card-header">
+                <div class="dashboard-card-icon" style="background:var(--primary-green);"><i class="fas fa-key"></i></div>
+                <h2 class="dashboard-card-title" id="learnerCredentialsHeading">Learner login details</h2>
+            </div>
+            <div style="padding:20px;">
+                <p>Give these details to the learner or their parent now. The temporary password is shown only once.</p>
+                <p><strong>Learner:</strong> <?php echo htmlspecialchars($newLearnerCredentials['name'], ENT_QUOTES, 'UTF-8'); ?></p>
+                <p><strong>Username:</strong> <code><?php echo htmlspecialchars($newLearnerCredentials['username'], ENT_QUOTES, 'UTF-8'); ?></code></p>
+                <p><strong>Initial password:</strong> <code><?php echo htmlspecialchars($newLearnerCredentials['password'], ENT_QUOTES, 'UTF-8'); ?></code></p>
+                <p><strong>Parent claim code:</strong> <code><?php echo htmlspecialchars($newLearnerCredentials['claim_code'], ENT_QUOTES, 'UTF-8'); ?></code></p>
+                <a class="btn-child btn-child-primary" href="../learner/login.php">Open learner login</a>
+            </div>
+        </section>
     <?php endif; ?>
     <?php if (isset($_GET['error'])): ?>
         <?php $errs = ['missing_fields' => 'Please fill all required fields.', 'username_exists' => 'Username already exists.', 'create_failed' => 'Failed to create student.']; ?>

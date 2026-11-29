@@ -4,6 +4,7 @@ require_once __DIR__ . '/php/includes/security.php';
 require_once __DIR__ . '/php/includes/csrf.php';
 require_once __DIR__ . '/php/db_connection.php';
 require_once __DIR__ . '/php/claim_code_generator.php';
+require_once __DIR__ . '/php/learner_credentials.php';
 sec_send_headers();
 sec_require_rate_limit();
 $error = '';
@@ -26,6 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (!in_array($stepOne['learning_level'], ['Pre-Primary', 'Standard 1', 'Standard 2'], true)) {
             $error = 'Select the learner\'s learning level.';
         } else {
+            $stepOne['username'] = learner_next_username($database);
             $_SESSION[$draftKey] = array_merge($_SESSION[$draftKey] ?? [], $stepOne);
             header('Location: independent-register.php?step=2');
             exit;
@@ -33,7 +35,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $currentStep = 1;
         $formValues = array_merge($formValues, $_POST);
     } elseif ($action === 'learner_back') {
-        $_SESSION[$draftKey]['username'] = strtolower(trim((string)($_POST['username'] ?? '')));
         $_SESSION[$draftKey]['guardian_name'] = trim((string)($_POST['guardian_name'] ?? ''));
         $_SESSION[$draftKey]['guardian_phone'] = trim((string)($_POST['guardian_phone'] ?? ''));
         $_SESSION[$draftKey]['guardian_consent'] = isset($_POST['guardian_consent']) ? '1' : '';
@@ -43,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $currentStep = 2;
         $formValues = array_merge($formValues, $_POST);
         $learner = $_SESSION[$draftKey] ?? null;
-        $username = strtolower(trim((string)($_POST['username'] ?? '')));
+        $username = trim((string)($learner['username'] ?? ''));
         $password = (string)($_POST['password'] ?? '');
         $guardianName = trim((string)($_POST['guardian_name'] ?? ''));
         $guardianPhone = trim((string)($_POST['guardian_phone'] ?? ''));
@@ -52,13 +53,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             unset($_SESSION[$draftKey]);
             $currentStep = 1;
             $error = 'Your saved learner details expired. Please enter them again.';
-        } elseif (!preg_match('/^[a-z0-9._-]{3,50}$/', $username)) {
-            $error = 'Choose a username with 3-50 letters, numbers, dots, underscores, or hyphens.';
+        } elseif (!preg_match('/^[a-z0-9._\/-]{3,50}$/i', $username)) {
+            $error = 'The generated learner username is invalid. Please go back and continue again.';
         } elseif (strlen($password) < 10 || !preg_match('/[A-Za-z]/', $password) || !preg_match('/[0-9]/', $password)) {
             $error = 'Choose a password with at least 10 characters, including a letter and a number.';
         } elseif (!isset($_POST['guardian_consent']) || $guardianName === '' || strlen($guardianName) > 120 || !preg_match('/^[+0-9][0-9 ()-]{7,24}$/', $guardianPhone)) {
             $error = 'A parent or guardian must provide their name, phone, and consent before creating a learner account.';
-        } elseif ($database->fetchOne('SELECT user_id FROM users WHERE LOWER(username) = ?', [$username])) {
+        } elseif ($database->fetchOne('SELECT user_id FROM users WHERE LOWER(username) = LOWER(?)', [$username])) {
             $error = 'That username is already taken.';
         } else {
             $parts = preg_split('/\s+/', $learner['name'], 2);
@@ -69,6 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $id = $database->insert("INSERT INTO users (username, password, role, first_name, last_name, is_active, learning_level, preferred_language, require_password_login, account_origin, claim_code, claim_code_created_at) VALUES (?, ?, 'learner', ?, ?, 1, ?, ?, 1, 'independent', ?, NOW())", [$username, password_hash($password, PASSWORD_DEFAULT), $parts[0], $parts[1] ?? '', $learner['learning_level'], $learner['preferred_language'], $claimCode]);
                 $database->execute('INSERT INTO parental_consents (learner_id, guardian_name, guardian_phone) VALUES (?, ?, ?)', [$id, $guardianName, $guardianPhone]);
                 $pdo->commit();
+                $createdUsername = $username;
                 unset($_SESSION[$draftKey]);
                 $created = true;
             } catch (Throwable $e) {
@@ -108,9 +110,11 @@ include 'php/includes/auth-split-start.php';
                 <?php if ($created): ?>
                     <div class="alert alert-success" role="status">
                         <h2 class="h5">Account created</h2>
+                        <p>Your learner username is:</p>
+                        <p class="auth-claim-code"><strong><?php echo htmlspecialchars($createdUsername ?? '', ENT_QUOTES, 'UTF-8'); ?></strong></p>
                         <p>Use this claim code to link a parent or guardian to the account:</p>
                         <p class="auth-claim-code"><strong><?php echo htmlspecialchars($claimCode, ENT_QUOTES, 'UTF-8'); ?></strong></p>
-                        <p class="mb-0">Keep the code private. <a href="login.php">Log in</a> with your username and password.</p>
+                        <p class="mb-0">Keep the code private. <a href="learner/login.php">Log in</a> with this username and the password you created.</p>
                     </div>
                 <?php else: ?>
                     <?php if ($error): ?>
@@ -134,7 +138,7 @@ include 'php/includes/auth-split-start.php';
                         <?php else: ?>
                         <h2 class="auth-registration-section-title">Create learner account</h2>
                         <div class="auth-form-grid">
-                            <div class="form-group-child"><label class="form-label-child" for="username">Username</label><div class="auth-input-wrap"><span class="auth-input-icon" aria-hidden="true"><i class="fas fa-at"></i></span><input id="username" class="form-control-child auth-input" name="username" minlength="3" maxlength="50" autocomplete="username" required value="<?php echo htmlspecialchars($formValues['username'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Choose a username"></div></div>
+                        <div class="form-group-child"><label class="form-label-child" for="username">Learner username</label><div class="auth-input-wrap"><span class="auth-input-icon" aria-hidden="true"><i class="fas fa-at"></i></span><input id="username" class="form-control-child auth-input" value="<?php echo htmlspecialchars($formValues['username'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" readonly aria-readonly="true"></div><small class="form-text">The system creates this username. Keep it for login.</small></div>
                             <div class="form-group-child"><label class="form-label-child" for="password">Password</label><div class="auth-input-wrap"><span class="auth-input-icon" aria-hidden="true"><i class="fas fa-lock"></i></span><input id="password" class="form-control-child auth-input" type="password" name="password" minlength="10" autocomplete="new-password" required placeholder="Create a secure password"></div></div>
                         </div>
                         <section class="auth-guardian-section" aria-labelledby="guardian-heading">
