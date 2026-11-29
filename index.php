@@ -40,7 +40,7 @@ $heroAccentTitle = implode(' ', array_slice($titleParts, 2));
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Nunito+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="css/style.css?v=20261129-6">
-    <link rel="stylesheet" href="css/homepage.css?v=20261129-4">
+    <link rel="stylesheet" href="css/homepage.css?v=20261129-5">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 <body class="page-child page-home-redesign">
@@ -64,6 +64,7 @@ $heroAccentTitle = implode(' ', array_slice($titleParts, 2));
             <div class="kyh-hero-veil" aria-hidden="true"></div>
             <div class="kyh-container kyh-hero-inner">
                 <div class="kyh-hero-copy">
+                    <p class="kyh-eyebrow kyh-eyebrow-light"><span></span><?php echo $current_lang === 'sw' ? 'ANZA SAFARI YA HISABATI' : 'A HAPPY START TO MATHEMATICS'; ?></p>
                     <h1 id="kyh-hero-title"><?php echo htmlspecialchars($heroLeadTitle); ?><em><?php echo htmlspecialchars($heroAccentTitle); ?></em></h1>
                     <p class="kyh-hero-lead"><?php echo htmlspecialchars($t['hero_sub']); ?></p>
                     <div class="kyh-hero-actions">
@@ -77,6 +78,11 @@ $heroAccentTitle = implode(' ', array_slice($titleParts, 2));
                     </div>
                 </div>
                 <div class="kyh-hero-note"><span><i class="fas fa-shapes" aria-hidden="true"></i></span><div><strong><?php echo $current_lang === 'sw' ? 'Hisabati kwa vitendo' : 'Maths through play'; ?></strong></div></div>
+            </div>
+            <div class="kyh-hero-indicators" role="group" aria-label="Choose a hero photograph">
+                <?php foreach (['1.jpeg', '2.jpeg', '3.jpeg', '4.jpeg'] as $slideIndex => $slideImage): ?>
+                <button type="button" class="<?php echo $slideIndex === 0 ? 'active' : ''; ?>" data-hero-image="assets/images/<?php echo $slideImage; ?>" aria-label="<?php echo $current_lang === 'sw' ? 'Picha ' : 'Photo '; ?><?php echo $slideIndex + 1; ?>" aria-pressed="<?php echo $slideIndex === 0 ? 'true' : 'false'; ?>"></button>
+                <?php endforeach; ?>
             </div>
             <div class="kyh-hero-accent" aria-hidden="true"><i></i><i></i><i></i></div>
         </section>
@@ -173,6 +179,33 @@ $heroAccentTitle = implode(' ', array_slice($titleParts, 2));
     <?php include __DIR__ . '/php/includes/footer.php'; ?>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="js/main.js?v=20261129-2"></script>
+    <script>
+    (function () {
+        var hero = document.querySelector('.kyh-hero');
+        if (!hero) return;
+        var image = hero.querySelector('.kyh-hero-image');
+        var buttons = Array.prototype.slice.call(hero.querySelectorAll('[data-hero-image]'));
+        if (!image || !buttons.length) return;
+        var current = 0;
+        function showSlide(index) {
+            current = (index + buttons.length) % buttons.length;
+            image.classList.add('is-changing');
+            window.setTimeout(function () {
+                image.src = buttons[current].getAttribute('data-hero-image');
+                image.classList.remove('is-changing');
+            }, 180);
+            buttons.forEach(function (button, i) {
+                var active = i === current;
+                button.classList.toggle('active', active);
+                button.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+        }
+        buttons.forEach(function (button, i) { button.addEventListener('click', function () { showSlide(i); }); });
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            window.setInterval(function () { showSlide(current + 1); }, 6500);
+        }
+    }());
+    </script>
     <script>
     var startLearningRestricted = <?php echo is_start_learning_restricted() ? 'true' : 'false'; ?>;
     function handleStartLearning() {

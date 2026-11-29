@@ -26,7 +26,16 @@ $logged_name = auth_display_name();
 $home_href = $nav_items[0]['href'] ?? app_web_path('index.php?lang=' . urlencode($lang));
 $logout_href = ($logged_role && app_in_role_folder($logged_role)) ? '../logout.php' : app_web_path('logout.php');
 $is_guest = ($logged_role === '');
+$is_homepage = ($active === 'home' && ($layout ?? '') !== 'dashboard');
 ?>
+<?php if ($is_homepage): ?>
+<div class="kyh-utility-bar">
+    <div class="kyh-utility-inner">
+        <span><i class="fas fa-shapes" aria-hidden="true"></i> <?php echo $lang === 'sw' ? 'Hisabati ya furaha kwa watoto wa Tanzania' : 'Joyful mathematics for Tanzania’s young learners'; ?></span>
+        <div><a href="<?php echo app_web_path('teacher/login'); ?>"><?php echo $lang === 'sw' ? 'Ingia kama mwalimu' : 'Teacher login'; ?></a><a href="<?php echo app_web_path('parent/login'); ?>"><?php echo $lang === 'sw' ? 'Ingia kama mzazi' : 'Parent login'; ?></a></div>
+    </div>
+</div>
+<?php endif; ?>
 <header class="kyh-brand-header">
     <div class="kyh-brand-inner">
         <a class="kyh-brand" href="<?php echo htmlspecialchars($home_href); ?>" aria-label="Kona Ya Hisabati home">
@@ -45,6 +54,9 @@ $is_guest = ($logged_role === '');
 
 <nav class="navbar-modern kyh-navbar" role="navigation" aria-label="Main navigation">
     <div class="kyh-nav-inner">
+        <?php if ($is_homepage): ?>
+        <a class="kyh-nav-brand" href="<?php echo htmlspecialchars($home_href); ?>" aria-label="Kona Ya Hisabati home"><img src="<?php echo htmlspecialchars($logo_src); ?>" alt="Kona Ya Hisabati" width="58" height="58"><span><strong>Kona Ya Hisabati</strong><small><?php echo $lang === 'sw' ? 'Jifunze · Furahia · Fanikiwa' : 'Learn · Enjoy · Succeed'; ?></small></span></a>
+        <?php endif; ?>
         <button type="button" class="hamburger-btn" id="hamburgerBtn" aria-label="Open menu" aria-expanded="false" aria-controls="navbarMenu">
             <span></span><span></span><span></span>
         </button>
@@ -82,6 +94,7 @@ $is_guest = ($logged_role === '');
                 <a href="<?php echo app_web_path('parent/login'); ?>" class="nav-login-pill parent" title="<?php echo htmlspecialchars($t['nav_parent_login'] ?? 'Parent Login'); ?>"><i class="fas fa-user-friends" aria-hidden="true"></i><span class="nav-pill-label"><?php echo htmlspecialchars($lang === 'sw' ? 'Mzazi' : 'Parent'); ?></span></a>
             </div>
             <?php endif; ?>
+            <?php if ($is_homepage && $is_guest): ?><a class="kyh-register-cta" href="<?php echo app_web_path('school-register.php'); ?>"><?php echo $lang === 'sw' ? 'Sajili Sasa' : 'Register Now'; ?></a><?php endif; ?>
             <div class="language-dropdown">
                 <button type="button" class="language-btn" aria-haspopup="true" aria-expanded="false"><i class="fas fa-globe" aria-hidden="true"></i><span><?php echo strtoupper($lang); ?></span><i class="fas fa-chevron-down" aria-hidden="true"></i></button>
                 <div class="language-menu" role="menu">

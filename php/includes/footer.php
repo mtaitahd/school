@@ -9,6 +9,12 @@ if (!isset($nav_items)) {
 }
 ?>
 <footer class="site-footer">
+    <?php if (($active_nav ?? '') === 'home'): ?>
+    <div class="kyh-footer-contact-strip">
+        <div><i class="fas fa-location-dot" aria-hidden="true"></i><span><small><?php echo $lang === 'sw' ? 'Mahali' : 'Location'; ?></small><strong>Tanzania</strong></span></div>
+        <div><i class="fas fa-envelope" aria-hidden="true"></i><span><small><?php echo $lang === 'sw' ? 'Wasiliana nasi' : 'Contact us'; ?></small><strong>info@konahisabati.com</strong></span></div>
+    </div>
+    <?php endif; ?>
     <div class="container-child">
         <div class="row-child footer-grid">
             <div class="col-child-3 footer-col">
