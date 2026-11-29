@@ -562,6 +562,69 @@ body.page-home-redesign .kyh-benefit-card:nth-child(4) h3 { margin-top:17px; }
     body.page-home-redesign .kyh-benefit-card,body.page-home-redesign .kyh-benefit-card:nth-child(4) { min-height:190px; }
 }
 
+/* Final typography and section alignment pass against the SELF MF reference. */
+body.page-home-redesign { background:#fff !important; background-image:none !important; font-family:'Poppins',Arial,sans-serif; }
+body.page-home-redesign .kyh-navbar .navbar-link { font-size:.84rem; font-weight:500; }
+body.page-home-redesign .kyh-nav-brand strong { font-size:1.08rem; }
+body.page-home-redesign .kyh-hero-inner { width:100%; max-width:none; padding-inline:clamp(24px,3vw,48px); }
+body.page-home-redesign .kyh-hero-copy { width:min(650px,58%); }
+body.page-home-redesign .kyh-hero h1 { font-size:clamp(2rem,2.3vw,2.3rem); font-weight:500; letter-spacing:-.025em; line-height:1.18; }
+body.page-home-redesign .kyh-hero-lead { max-width:560px; font-size:.94rem; line-height:1.65; }
+body.page-home-redesign .kyh-reference-below-hero { width:100%; max-width:none; grid-template-columns:minmax(0,3fr) minmax(300px,.95fr); gap:32px; padding:38px max(24px,calc((100% - 1520px)/2)) 64px; background:#fff; }
+body.page-home-redesign .kyh-benefits { padding:66px 0 0; }
+body.page-home-redesign .kyh-benefits .kyh-section-heading { display:none; }
+body.page-home-redesign .kyh-benefit-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:20px; }
+body.page-home-redesign .kyh-benefit-card,body.page-home-redesign .kyh-benefit-card:nth-child(4) { min-height:260px; height:100%; padding:25px 22px; }
+body.page-home-redesign .kyh-benefit-card h3 { margin:17px 0 10px; font-size:1rem; font-weight:700; letter-spacing:.06em; }
+body.page-home-redesign .kyh-benefit-card p { font-size:.9rem; line-height:1.62; }
+body.page-home-redesign .kyh-updates-heading { margin-bottom:15px; }
+body.page-home-redesign .kyh-updates-heading .kyh-eyebrow { font-size:.68rem; }
+body.page-home-redesign .kyh-updates-heading h2 { font-size:1.02rem; }
+body.page-home-redesign .kyh-note-card { grid-template-columns:72px minmax(0,1fr); min-height:76px; }
+body.page-home-redesign .kyh-note-card > img,body.page-home-redesign .kyh-note-placeholder { width:72px; height:66px; }
+body.page-home-redesign .kyh-note-body > small { font-size:.57rem; }
+body.page-home-redesign .kyh-note-body h3 { font-size:.72rem; line-height:1.45; }
+body.page-home-redesign .kyh-note-body p,body.page-home-redesign .kyh-note-body > span { display:none; }
+body.page-home-redesign .kyh-events-heading h3 { font-size:.86rem; }
+body.page-home-redesign .kyh-event h4 { font-size:.76rem; }
+body.page-home-redesign .kyh-event small { font-size:.68rem; }
+body.page-home-redesign .kyh-about-preview-copy h2 { font-size:1.7rem; }
+body.page-home-redesign .kyh-about-preview-copy > p:not(.kyh-eyebrow) { font-size:.9rem; }
+body.page-home-redesign .kyh-footer-contact-strip strong { font-size:.82rem; }
+body.page-home-redesign .site-footer .footer-col:first-child .footer-heading { font-size:1.65rem; letter-spacing:0; }
+body.page-home-redesign .site-footer .footer-col:nth-child(2) .footer-heading,body.page-home-redesign .site-footer .footer-col:nth-child(3) .footer-heading { font-size:1rem; letter-spacing:.12em; }
+body.page-home-redesign .site-footer .footer-text,body.page-home-redesign .site-footer .footer-links a { font-size:.8rem; line-height:1.8; }
+body.page-home-redesign .kyh-footer-news-item strong { font-size:.68rem; }
+body.page-home-redesign .kyh-footer-news-item small { font-size:.54rem; }
+
+@media (max-width:1100px) {
+    body.page-home-redesign .kyh-reference-below-hero { grid-template-columns:minmax(0,2fr) minmax(245px,1fr); gap:24px; }
+    body.page-home-redesign .kyh-benefits { padding-top:56px; }
+    body.page-home-redesign .kyh-benefit-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    body.page-home-redesign .kyh-benefit-card,body.page-home-redesign .kyh-benefit-card:nth-child(4) { min-height:230px; }
+    body.page-home-redesign .kyh-hero h1 { font-size:clamp(2rem,3.2vw,2.3rem); }
+}
+@media (max-width:760px) {
+    body.page-home-redesign .kyh-hero-inner { padding:45px 18px 70px; }
+    body.page-home-redesign .kyh-hero-copy { width:100%; }
+    body.page-home-redesign .kyh-hero h1 { font-size:clamp(2rem,8.8vw,2.35rem); }
+    body.page-home-redesign .kyh-hero-lead { font-size:.88rem; }
+    body.page-home-redesign .kyh-reference-below-hero { width:100%; grid-template-columns:1fr; gap:34px; padding:32px 16px 48px; }
+    body.page-home-redesign .kyh-benefits { padding-top:0; }
+    body.page-home-redesign .kyh-benefits .kyh-section-heading { display:none; }
+    body.page-home-redesign .kyh-benefit-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    body.page-home-redesign .kyh-benefit-card,body.page-home-redesign .kyh-benefit-card:nth-child(4) { min-height:215px; padding:18px 15px; }
+    body.page-home-redesign .kyh-benefit-card h3 { font-size:.86rem; }
+    body.page-home-redesign .kyh-benefit-card p { font-size:.78rem; }
+    body.page-home-redesign .kyh-note-body h3 { font-size:.68rem; }
+    body.page-home-redesign .site-footer .footer-text,body.page-home-redesign .site-footer .footer-links a { font-size:.75rem; }
+}
+@media (max-width:420px) {
+    body.page-home-redesign .kyh-benefit-grid { grid-template-columns:1fr; }
+    body.page-home-redesign .kyh-benefit-card,body.page-home-redesign .kyh-benefit-card:nth-child(4) { min-height:195px; }
+    body.page-home-redesign .kyh-note-grid { grid-template-columns:1fr; }
+}
+
 /* Homepage layout inspired by the reference site's clean navigation and editorial sections. */
 body.page-home-redesign .kyh-utility-bar { min-height:34px; color:#f5f8fa; background:#101417; }
 body.page-home-redesign .kyh-utility-inner { width:min(1240px,calc(100% - 48px)); min-height:34px; display:flex; align-items:center; justify-content:space-between; gap:18px; margin:0 auto; }
