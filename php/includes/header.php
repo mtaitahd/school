@@ -28,7 +28,7 @@ $logout_href = ($logged_role && app_in_role_folder($logged_role)) ? '../logout.p
 $is_guest = ($logged_role === '');
 $is_homepage = ($active === 'home' && ($layout ?? '') !== 'dashboard');
 ?>
-<?php if ($is_homepage): ?>
+<?php if ($is_homepage || !empty($show_public_utility)): ?>
 <div class="kyh-utility-bar">
     <div class="kyh-utility-inner">
         <span><i class="fas fa-shapes" aria-hidden="true"></i> <?php echo $lang === 'sw' ? 'Hisabati ya furaha kwa watoto wa Tanzania' : 'Joyful mathematics for Tanzania’s young learners'; ?></span>
@@ -54,7 +54,7 @@ $is_homepage = ($active === 'home' && ($layout ?? '') !== 'dashboard');
 
 <nav class="navbar-modern kyh-navbar" role="navigation" aria-label="Main navigation">
     <div class="kyh-nav-inner">
-        <?php if ($is_homepage): ?>
+        <?php if ($is_homepage || !empty($show_public_utility)): ?>
         <a class="kyh-nav-brand" href="<?php echo htmlspecialchars($home_href); ?>" aria-label="Kona Ya Hisabati home"><img src="<?php echo htmlspecialchars($logo_src); ?>" alt="Kona Ya Hisabati" width="58" height="58"><span><strong>Kona Ya Hisabati</strong><small><?php echo $lang === 'sw' ? 'Jifunze · Furahia · Fanikiwa' : 'Learn · Enjoy · Succeed'; ?></small></span></a>
         <?php endif; ?>
         <button type="button" class="hamburger-btn" id="hamburgerBtn" aria-label="Open menu" aria-expanded="false" aria-controls="navbarMenu">

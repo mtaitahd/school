@@ -853,3 +853,13 @@ body.page-home-redesign .kyh-hero-stats span {
     }
     body.page-home-redesign .kyh-hero-stats strong { font-size:1.55rem; }
 }
+
+/* Give the two homepage navigation bars more room on wide screens. */
+body.page-home-redesign .kyh-utility-inner,
+body.page-home-redesign .kyh-nav-inner {
+    width:min(1560px,calc(100% - 32px));
+}
+@media (max-width:600px) {
+    body.page-home-redesign .kyh-utility-inner,
+    body.page-home-redesign .kyh-nav-inner { width:calc(100% - 28px); }
+}
