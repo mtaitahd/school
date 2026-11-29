@@ -39,7 +39,7 @@ $heroAccentTitle = implode(' ', array_slice($titleParts, 2));
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Nunito+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="css/style.css?v=20261129-5">
+    <link rel="stylesheet" href="css/style.css?v=20261129-6">
     <link rel="stylesheet" href="css/homepage.css?v=20261129-4">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
