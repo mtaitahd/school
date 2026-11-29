@@ -3,8 +3,7 @@ require_once __DIR__ . '/../php/includes/session.php';
 require_once __DIR__ . '/../php/includes/security.php';
 require_once __DIR__ . '/../php/includes/csrf.php';
 require_once __DIR__ . '/../php/db_connection.php';
-require_once __DIR__ . '/../php/includes/migrate.php';
-ensure_schema_v2($database);
+require_once __DIR__ . '/../php/includes/auth.php';
 
 sec_require_rate_limit();
 
@@ -12,6 +11,19 @@ if (!isset($_SESSION['user_id']) || !in_array($_SESSION['role'] ?? '', ['super_a
     header('Location: index');
     exit;
 }
+
+// Governance only needs this table. Avoid running the legacy v2 migration
+// here because it also creates foreign keys against the retired activities table.
+$database->execute("CREATE TABLE IF NOT EXISTS governance (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    image_path VARCHAR(500) NULL,
+    profile_link VARCHAR(500) NULL,
+    border_color VARCHAR(50) DEFAULT 'blue',
+    sort_order INT DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
 $message = '';
 $message_type = '';

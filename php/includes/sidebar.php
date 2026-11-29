@@ -71,6 +71,17 @@ switch ($role) {
         break;
 }
 
+// School approval and access controls are platform-wide Super Admin tools.
+// Keep them in the existing Admin sidebar alongside payments and content.
+if ($role === 'admin' && auth_role() === 'super_admin') {
+    array_splice($items, 1, 0, [[
+        'id' => 'schools',
+        'href' => ($in_role_folder ? '' : 'admin/') . 'schools.php',
+        'icon' => 'fa-school',
+        'label' => 'Manage Schools',
+    ]]);
+}
+
 $logout_href = app_in_role_folder($role) ? '../logout' : 'logout';
 $logo_src = app_in_role_folder($role) ? '../assets/images/logo.png' : 'assets/images/logo.png';
 $home_href = app_in_role_folder($role) ? '../index?lang=' . urlencode($lang) : 'index?lang=' . urlencode($lang);
