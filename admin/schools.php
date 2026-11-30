@@ -127,7 +127,10 @@ $dashboard_page_title = 'Manage Schools';
         <h1 class="h3 mb-1 text-gray-800" style="font-family:'Poppins',sans-serif;font-weight:700;">School Management</h1>
         <p class="text-muted mb-0">Review applications and manage access for every registered school.</p>
     </div>
-    <a class="btn btn-outline-primary" href="dashboard.php"><i class="fas fa-arrow-left me-2"></i>Platform Dashboard</a>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-primary" href="import-schools.php"><i class="fas fa-file-import me-2"></i>Bulk Register Schools</a>
+        <a class="btn btn-outline-primary" href="dashboard.php"><i class="fas fa-arrow-left me-2"></i>Platform Dashboard</a>
+    </div>
 </div>
 
 <?php if ($message): ?><div class="alert alert-success" role="status"><?php echo htmlspecialchars($message); ?></div><?php endif; ?>
