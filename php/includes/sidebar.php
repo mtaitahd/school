@@ -8,7 +8,8 @@ $active = $sidebar_active ?? '';
 $items = [];
 $subtitle = '';
 
-$in_role_folder = app_in_role_folder($role);
+$in_role_folder = app_in_role_folder($role)
+    || ($role === 'school_admin' && (bool)preg_match('#/school(/|$)#', app_script_dir()));
 $role_prefix = $in_role_folder ? '' : $role . '/';
 
 switch ($role) {
@@ -69,6 +70,18 @@ switch ($role) {
             ['id' => 'logs', 'href' => $role_prefix . 'logs', 'icon' => 'fa-clipboard-list', 'label' => 'Error Logs'],
         ];
         break;
+    case 'school_admin':
+        $subtitle = 'SCHOOL ADMIN';
+        $items = [
+            ['id' => 'dashboard', 'href' => 'dashboard.php', 'icon' => 'fa-tachometer-alt', 'label' => 'Dashboard'],
+            ['id' => 'members', 'href' => 'members.php', 'icon' => 'fa-users', 'label' => 'School Users'],
+            ['id' => 'classes', 'href' => 'classes.php', 'icon' => 'fa-chalkboard', 'label' => 'Classes'],
+            ['id' => 'reports', 'href' => 'reports.php', 'icon' => 'fa-chart-bar', 'label' => 'Reports'],
+            ['id' => 'announcements', 'href' => 'announcements.php', 'icon' => 'fa-bullhorn', 'label' => 'Announcements'],
+            ['id' => 'notifications', 'href' => 'notifications.php', 'icon' => 'fa-bell', 'label' => 'Notifications'],
+            ['id' => 'profile', 'href' => 'profile.php', 'icon' => 'fa-school', 'label' => 'School Profile'],
+        ];
+        break;
 }
 
 // School approval and access controls are platform-wide Super Admin tools.
@@ -82,10 +95,10 @@ if ($role === 'admin' && auth_role() === 'super_admin') {
     ]]);
 }
 
-$logout_href = app_in_role_folder($role) ? '../logout' : 'logout';
-$logo_src = app_in_role_folder($role) ? '../assets/images/logo.png' : 'assets/images/logo.png';
-$home_href = app_in_role_folder($role) ? '../index?lang=' . urlencode($lang) : 'index?lang=' . urlencode($lang);
-$role_label = auth_role() === 'super_admin' ? 'Super Admin' : ucfirst($role);
+$logout_href = $in_role_folder ? '../logout' : 'logout';
+$logo_src = $in_role_folder ? '../assets/images/logo.png' : 'assets/images/logo.png';
+$home_href = $in_role_folder ? '../index?lang=' . urlencode($lang) : 'index?lang=' . urlencode($lang);
+$role_label = auth_role() === 'super_admin' ? 'Super Admin' : ucwords(str_replace('_', ' ', $role));
 ?><ul class="navbar-nav sidebar sidebar-light accordion" id="accordionSidebar">
     <a class="sidebar-brand d-flex align-items-center justify-content-center" href="<?php echo htmlspecialchars($home_href); ?>">
         <div class="sidebar-brand-icon">

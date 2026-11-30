@@ -52,7 +52,7 @@ $lang_page = 'dashboard.php';
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../css/style.css">
 </head>
-<body class="dashboard-body"><?php include '../php/includes/dashboard-start.php'; ?>
+<body class="dashboard-body admin-dashboard-theme"><?php include '../php/includes/dashboard-start.php'; ?>
 
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
             <h1 class="h3 mb-0 text-gray-800" style="font-family:'Poppins',sans-serif;font-weight:700;">Dashboard</h1>
@@ -68,7 +68,7 @@ $lang_page = 'dashboard.php';
         </div>
 
         <div class="row g-4 mb-4">
-            <div class="col-xl-3 col-md-6">
+            <div class="col-xl-2 col-md-6">
                 <div class="card h-100 py-2" style="border-left:4px solid var(--primary-blue);">
                     <div class="card-body">
                         <div class="row align-items-center">
@@ -83,7 +83,7 @@ $lang_page = 'dashboard.php';
                     </div>
                 </div>
             </div>
-            <div class="col-xl-3 col-md-6">
+            <div class="col-xl-2 col-md-6">
                 <div class="card h-100 py-2" style="border-left:4px solid var(--primary-green);">
                     <div class="card-body">
                         <div class="row align-items-center">
@@ -98,7 +98,7 @@ $lang_page = 'dashboard.php';
                     </div>
                 </div>
             </div>
-            <div class="col-xl-3 col-md-6">
+            <div class="col-xl-2 col-md-6">
                 <div class="card h-100 py-2" style="border-left:4px solid #e6a800;">
                     <div class="card-body">
                         <div class="row align-items-center">
@@ -113,7 +113,7 @@ $lang_page = 'dashboard.php';
                     </div>
                 </div>
             </div>
-            <div class="col-xl-3 col-md-6">
+            <div class="col-xl-2 col-md-6">
                 <div class="card h-100 py-2" style="border-left:4px solid var(--primary-purple);">
                     <div class="card-body">
                         <div class="row align-items-center">
@@ -128,10 +128,8 @@ $lang_page = 'dashboard.php';
                     </div>
                 </div>
             </div>
-        </div>
-
-        <div class="row g-4 mb-4">
-            <div class="col-xl-3 col-md-6">
+            
+            <div class="col-xl-2 col-md-6">
                 <div class="card h-100 py-2" style="border-left:4px solid var(--primary-orange);">
                     <div class="card-body">
                         <div class="row align-items-center">
@@ -146,7 +144,7 @@ $lang_page = 'dashboard.php';
                     </div>
                 </div>
             </div>
-            <div class="col-xl-3 col-md-6">
+            <div class="col-xl-2 col-md-6">
                 <div class="card h-100 py-2" style="border-left:4px solid var(--primary-red);">
                     <div class="card-body">
                         <div class="row align-items-center">
@@ -161,7 +159,7 @@ $lang_page = 'dashboard.php';
                     </div>
                 </div>
             </div>
-            <div class="col-xl-3 col-md-6">
+            <div class="col-xl-2 col-md-6">
                 <div class="card h-100 py-2" style="border-left:4px solid var(--primary-green);">
                     <div class="card-body">
                         <div class="row align-items-center">
@@ -176,7 +174,7 @@ $lang_page = 'dashboard.php';
                     </div>
                 </div>
             </div>
-            <div class="col-xl-3 col-md-6">
+            <div class="col-xl-2 col-md-6">
                 <div class="card h-100 py-2" style="border-left:4px solid var(--primary-blue);">
                     <div class="card-body">
                         <div class="row align-items-center">
@@ -191,10 +189,8 @@ $lang_page = 'dashboard.php';
                     </div>
                 </div>
             </div>
-        </div>
-
-        <div class="row g-4 mb-4">
-            <div class="col-xl-3 col-md-6">
+            
+            <div class="col-xl-2 col-md-6">
                 <div class="card h-100 py-2" style="border-left:4px solid #1cc88a;">
                     <div class="card-body">
                         <div class="row align-items-center">
@@ -209,7 +205,7 @@ $lang_page = 'dashboard.php';
                     </div>
                 </div>
             </div>
-            <div class="col-xl-3 col-md-6">
+            <div class="col-xl-2 col-md-6">
                 <div class="card h-100 py-2" style="border-left:4px solid #36b9cc;">
                     <div class="card-body">
                         <div class="row align-items-center">
@@ -224,7 +220,7 @@ $lang_page = 'dashboard.php';
                     </div>
                 </div>
             </div>
-            <div class="col-xl-3 col-md-6">
+            <div class="col-xl-2 col-md-6">
                 <div class="card h-100 py-2" style="border-left:4px solid #f6c23e;">
                     <div class="card-body">
                         <div class="row align-items-center">
@@ -240,6 +236,17 @@ $lang_page = 'dashboard.php';
                 </div>
             </div>
         </div>
+
+        <section class="admin-panel-card mb-4">
+            <div class="admin-panel-heading"><h2><i class="fas fa-bolt"></i> Quick Actions</h2></div>
+            <div class="admin-quick-actions">
+                <a href="schools.php"><i class="fas fa-school"></i> Manage Schools</a>
+                <a href="users"><i class="fas fa-users"></i> Manage Users</a>
+                <a href="announcements"><i class="fas fa-bullhorn"></i> Announcements</a>
+                <a href="payments"><i class="fas fa-credit-card"></i> Payments</a>
+                <a href="../super-admin/reports.php"><i class="fas fa-chart-bar"></i> Platform Reports</a>
+            </div>
+        </section>
 
 <?php include '../php/includes/dashboard-end.php'; ?>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>

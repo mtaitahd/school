@@ -8,7 +8,7 @@ if (empty($dashboard_role)) {
     $dashboard_role = auth_role();
 }
 
-$allowed = ['teacher', 'parent', 'learner', 'admin', 'super_admin'];
+$allowed = ['teacher', 'parent', 'learner', 'admin', 'super_admin', 'school_admin'];
 if (!in_array($dashboard_role, $allowed, true)) {
     header('Location: ' . ($base_path ?? '') . 'index');
     exit;
@@ -32,7 +32,7 @@ if (auth_role() !== $dashboard_role && !$platformToolsAccess) {
 // administration database uses the MCA schema, so running those migrations
 // while rendering the Super Admin dashboard can raise a fatal SQL exception.
 // Keep migrations enabled for the learner/teacher/parent dashboards only.
-if (isset($database) && !$platformToolsAccess) {
+if (isset($database) && in_array($dashboard_role, ['teacher', 'parent', 'learner'], true)) {
     ensure_schema_v2($database);
     ensure_schema_v4_number_groups($database);
 }
@@ -43,6 +43,7 @@ $asset_base = $base . 'assets/';
 ?><div id="wrapper">
 <link rel="stylesheet" href="<?php echo $asset_base; ?>css/ruang-admin.min.css">
 <link rel="stylesheet" href="<?php echo $base; ?>css/style.css">
+<link rel="stylesheet" href="<?php echo $base; ?>css/admin-dashboard.css">
     <?php include __DIR__ . '/sidebar.php'; ?>
     <div id="content-wrapper" class="d-flex flex-column">
         <div id="content">

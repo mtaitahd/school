@@ -62,9 +62,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         // Fetch inactive accounts too so a valid school-admin password can get
         // a useful pending/suspended message instead of a misleading login error.
+        // School administrators may use the contact email shown during
+        // registration instead of their generated username.
         $user = $database->fetchOne(
-            "SELECT * FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1",
-            [$username]
+            "SELECT * FROM users WHERE LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?) LIMIT 1",
+            [$username, $username]
         );
 
         if ($user && password_verify($password, $user['password'])) {
@@ -87,9 +89,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $error = 'This school application was not approved. Please contact the platform administrator.';
                 } elseif ($school['status'] === 'suspended' || ($membership && $membership['status'] === 'suspended')) {
                     $error = 'This school account is suspended. Please contact the platform administrator.';
-                } elseif ($school['status'] !== 'active' || !$membership || $membership['status'] !== 'active' || (int)$user['is_active'] !== 1) {
+                } elseif ($school['status'] !== 'active' || ($membership && $membership['status'] !== 'active') || (int)$user['is_active'] !== 1) {
                     $error = 'Your school account is not active yet. Please contact the platform administrator.';
                 } else {
+                    // Repair an older approved account whose membership row
+                    // predates the multi-school registration flow.
+                    if (!$membership) {
+                        $database->execute(
+                            "INSERT INTO school_memberships (school_id, user_id, membership_role, status) VALUES (?, ?, 'school_admin', 'active')",
+                            [(int)$school['school_id'], (int)$user['user_id']]
+                        );
+                    }
                     auth_login($user);
                     header('Location: school/dashboard');
                     exit;
@@ -171,7 +181,7 @@ include 'php/includes/auth-split-start.php';
                                class="form-control-child auth-input"
                                id="username"
                                name="username"
-                               placeholder="Enter your username"
+                               placeholder="Username or school email"
                                required
                                autocomplete="username"
                                value="<?php echo htmlspecialchars($_POST['username'] ?? ''); ?>">

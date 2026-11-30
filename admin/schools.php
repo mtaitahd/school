@@ -32,8 +32,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('School not found.');
             }
 
-            $adminMemberships = $database->fetchAll(
-                "SELECT user_id FROM school_memberships WHERE school_id = ? AND membership_role = 'school_admin'",
+            // Resolve the administrator accounts from the school's own user
+            // records. Older applications may be missing their membership row;
+            // approval must still activate the account that registered them.
+            $adminUsers = $database->fetchAll(
+                "SELECT user_id FROM users WHERE school_id = ? AND role = 'school_admin'",
                 [$schoolId]
             );
             $targetStatus = in_array($action, ['approve', 'reactivate'], true)
@@ -42,15 +45,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $membershipStatus = $targetStatus === 'active' ? 'active' : 'suspended';
 
             $database->execute('UPDATE schools SET status = ? WHERE school_id = ?', [$targetStatus, $schoolId]);
-            $database->execute(
-                "UPDATE school_memberships SET status = ? WHERE school_id = ? AND membership_role = 'school_admin'",
-                [$membershipStatus, $schoolId]
-            );
-            foreach ($adminMemberships as $membership) {
+            foreach ($adminUsers as $adminUser) {
+                $userId = (int)$adminUser['user_id'];
                 $database->execute(
                     'UPDATE users SET is_active = ? WHERE user_id = ? AND school_id = ?',
-                    [$targetStatus === 'active' ? 1 : 0, $membership['user_id'], $schoolId]
+                    [$targetStatus === 'active' ? 1 : 0, $userId, $schoolId]
                 );
+                $membership = $database->fetchOne(
+                    "SELECT membership_id FROM school_memberships WHERE school_id = ? AND user_id = ? AND membership_role = 'school_admin' LIMIT 1",
+                    [$schoolId, $userId]
+                );
+                if ($membership) {
+                    $database->execute(
+                        'UPDATE school_memberships SET status = ? WHERE membership_id = ?',
+                        [$membershipStatus, (int)$membership['membership_id']]
+                    );
+                } else {
+                    $database->execute(
+                        "INSERT INTO school_memberships (school_id, user_id, membership_role, status) VALUES (?, ?, 'school_admin', ?)",
+                        [$schoolId, $userId, $membershipStatus]
+                    );
+                }
             }
 
             tenant_audit_log('school.' . $targetStatus, 'school', (int)$schoolId, (int)$schoolId, [
@@ -104,7 +119,7 @@ $dashboard_page_title = 'Manage Schools';
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../css/style.css">
 </head>
-<body class="dashboard-body">
+<body class="dashboard-body admin-dashboard-theme">
 <?php include '../php/includes/dashboard-start.php'; ?>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
