@@ -112,7 +112,7 @@ require_once __DIR__ . '/../php/includes/lang.php';
     .status-badge { font-weight: 600; }
     </style>
 </head>
-<body class="dashboard-body"><?php include '../php/includes/dashboard-start.php'; ?>
+<body class="dashboard-body admin-dashboard-theme><?php include '../php/includes/dashboard-start.php'; ?>
 
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
             <h1 class="h3 mb-0 text-gray-800" style="font-family:'Poppins',sans-serif;font-weight:700;">Payments & Subscriptions</h1>

@@ -43,7 +43,7 @@ $asset_base = $base . 'assets/';
 ?><div id="wrapper">
 <link rel="stylesheet" href="<?php echo $asset_base; ?>css/ruang-admin.min.css">
 <link rel="stylesheet" href="<?php echo $base; ?>css/style.css">
-<link rel="stylesheet" href="<?php echo $base; ?>css/admin-dashboard.css">
+<link rel="stylesheet" href="<?php echo $base; ?>css/admin-dashboard.css?v=20261130-3">
     <?php include __DIR__ . '/sidebar.php'; ?>
     <div id="content-wrapper" class="d-flex flex-column">
         <div id="content">

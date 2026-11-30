@@ -43,7 +43,7 @@ $lang_page = 'learners.php';
     <link rel="stylesheet" href="../css/style.css">
     <?php echo csrf_meta(); ?>
 </head>
-<body class="dashboard-body"><?php include '../php/includes/dashboard-start.php'; ?>
+<body class="dashboard-body admin-dashboard-theme><?php include '../php/includes/dashboard-start.php'; ?>
 
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
             <h1 class="h3 mb-0 text-gray-800" style="font-family:'Poppins',sans-serif;font-weight:700;">Manage Learners</h1>

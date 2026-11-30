@@ -161,7 +161,7 @@ $dashboard_page_title = 'Manage Hero Slides';
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../css/style.css">
 </head>
-<body class="dashboard-body"><?php include '../php/includes/dashboard-start.php'; ?>
+<body class="dashboard-body admin-dashboard-theme><?php include '../php/includes/dashboard-start.php'; ?>
 
 <div class="card mb-4">
     <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">

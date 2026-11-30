@@ -139,7 +139,7 @@ $lang_page = 'logs.php';
         .stat-card .stat-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; }
     </style>
 </head>
-<body class="dashboard-body"><?php include '../php/includes/dashboard-start.php'; ?>
+<body class="dashboard-body admin-dashboard-theme><?php include '../php/includes/dashboard-start.php'; ?>
 
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
         <h1 class="h3 mb-0 text-gray-800" style="font-family:'Poppins',sans-serif;font-weight:700;">

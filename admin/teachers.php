@@ -32,7 +32,7 @@ $lang_page = 'teachers.php';
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../css/style.css">
 </head>
-<body class="dashboard-body"><?php include '../php/includes/dashboard-start.php'; ?>
+<body class="dashboard-body admin-dashboard-theme><?php include '../php/includes/dashboard-start.php'; ?>
 
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
             <h1 class="h3 mb-0 text-gray-800" style="font-family:'Poppins',sans-serif;font-weight:700;">Manage Teachers</h1>

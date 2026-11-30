@@ -53,25 +53,10 @@ $announcements = $database->fetchAll(
     [$schoolId]
 );
 ?>
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>School announcements</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-<style>body{background:#f4f7fb;color:#1c2d48}.wrap{max-width:900px;margin:32px auto;padding:0 16px}.panel{background:#fff;padding:26px;border-radius:18px;box-shadow:0 12px 35px #1636580b}</style>
-</head><body><main class="wrap"><a href="dashboard.php">Back to school dashboard</a>
-<section class="panel mt-3 mb-4"><h1 class="h3">School announcements</h1>
-<p class="text-secondary">Messages are delivered only to people in this school.</p>
-<?php if ($error): ?><div class="alert alert-danger"><?php echo htmlspecialchars($error); ?></div><?php endif; ?>
-<?php if ($success): ?><div class="alert alert-success"><?php echo htmlspecialchars($success); ?></div><?php endif; ?>
-<form method="post"><?php echo csrf_field(); ?>
-<label class="form-label">Title</label><input class="form-control mb-3" name="title" maxlength="180" required>
-<label class="form-label">Message</label><textarea class="form-control mb-3" name="message" rows="4" required></textarea>
-<label class="form-label">Audience</label><select class="form-select mb-3" name="audience">
-<option value="all">Everyone in this school</option><option value="staff">Teachers</option><option value="learners">Learners</option></select>
-<button class="btn btn-primary">Publish announcement</button></form></section>
-<section class="panel"><h2 class="h5">Published announcements</h2>
-<?php foreach ($announcements as $item): ?><article class="border-bottom py-3">
-<div class="d-flex justify-content-between"><strong><?php echo htmlspecialchars($item['title']); ?></strong><span class="badge text-bg-light"><?php echo htmlspecialchars(ucfirst($item['audience'])); ?></span></div>
-<p class="my-2"><?php echo nl2br(htmlspecialchars($item['message'])); ?></p><small class="text-secondary"><?php echo htmlspecialchars(date('d M Y H:i', strtotime($item['created_at']))); ?></small>
-</article><?php endforeach; ?>
-<?php if (!$announcements): ?><p class="text-secondary mb-0">No announcements published.</p><?php endif; ?>
-</section></main></body></html>
+<?php $pageTitle='Announcements'; $sidebar_active='announcements'; include __DIR__.'/layout-start.php'; ?>
+<div class="admin-page-heading"><div><h1>School Announcements</h1><p>Send updates to people in <?php echo htmlspecialchars($school['school_name'],ENT_QUOTES,'UTF-8'); ?>.</p></div><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#announcementModal"><i class="fas fa-plus me-2"></i>Create Announcement</button></div>
+<?php if($error): ?><div class="alert alert-danger admin-alert"><i class="fas fa-circle-exclamation me-2"></i><?php echo htmlspecialchars($error,ENT_QUOTES,'UTF-8'); ?></div><?php endif; ?><?php if($success): ?><div class="alert alert-success admin-alert"><i class="fas fa-circle-check me-2"></i><?php echo htmlspecialchars($success,ENT_QUOTES,'UTF-8'); ?></div><?php endif; ?>
+<section class="admin-panel-card"><div class="admin-panel-heading d-flex justify-content-between align-items-center"><h2><i class="fas fa-bullhorn"></i> Published Announcements</h2><span class="text-secondary small"><?php echo number_format(count($announcements)); ?> total</span></div><div class="d-grid gap-3"><?php foreach($announcements as $item): ?><article class="notification-item"><div class="notification-item-icon"><i class="fas fa-bullhorn"></i></div><div class="flex-grow-1"><div class="d-flex flex-wrap justify-content-between gap-2"><h3><?php echo htmlspecialchars($item['title'],ENT_QUOTES,'UTF-8'); ?></h3><span class="role-chip"><?php echo htmlspecialchars(ucfirst($item['audience']),ENT_QUOTES,'UTF-8'); ?></span></div><p><?php echo nl2br(htmlspecialchars($item['message'],ENT_QUOTES,'UTF-8')); ?></p><small class="text-secondary"><?php echo htmlspecialchars(date('d M Y, H:i',strtotime($item['created_at'])),ENT_QUOTES,'UTF-8'); ?></small></div></article><?php endforeach; ?><?php if(!$announcements): ?><div class="admin-empty-state"><span><i class="fas fa-bullhorn"></i></span><strong>No announcements yet</strong><p>Publish your first update for your school community.</p><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#announcementModal">Create Announcement</button></div><?php endif; ?></div></section>
+<div class="modal fade" id="announcementModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content admin-modal"><form method="post"><?php echo csrf_field(); ?><div class="modal-header"><div><h2 class="modal-title h5">Create Announcement</h2><p class="text-secondary small mb-0">Choose which school members should receive it.</p></div><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><label class="form-label">Title</label><input class="form-control mb-3" name="title" maxlength="180" required><label class="form-label">Message</label><textarea class="form-control mb-3" name="message" rows="5" required></textarea><label class="form-label">Audience</label><select class="form-select" name="audience"><option value="all">Everyone in this school</option><option value="staff">Teachers</option><option value="learners">Learners</option></select></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary"><i class="fas fa-paper-plane me-2"></i>Publish Announcement</button></div></form></div></div></div>
+<?php if($error): ?><script>document.addEventListener('DOMContentLoaded',()=>bootstrap.Modal.getOrCreateInstance(document.getElementById('announcementModal')).show());</script><?php endif; ?>
+<?php include __DIR__.'/layout-end.php'; ?>

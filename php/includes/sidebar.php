@@ -8,9 +8,11 @@ $active = $sidebar_active ?? '';
 $items = [];
 $subtitle = '';
 
+$superAdminCompatFolder = $role === 'admin' && (bool)preg_match('#/super-admin(/|$)#', app_script_dir());
 $in_role_folder = app_in_role_folder($role)
-    || ($role === 'school_admin' && (bool)preg_match('#/school(/|$)#', app_script_dir()));
-$role_prefix = $in_role_folder ? '' : $role . '/';
+    || ($role === 'school_admin' && (bool)preg_match('#/school(/|$)#', app_script_dir()))
+    || $superAdminCompatFolder;
+$role_prefix = $superAdminCompatFolder ? '../admin/' : ($in_role_folder ? '' : $role . '/');
 
 switch ($role) {
     case 'teacher':
@@ -48,7 +50,9 @@ switch ($role) {
         $subtitle = auth_role() === 'super_admin' ? 'SUPER ADMIN' : 'ADMIN';
         $items = [
             ['id' => 'dashboard', 'href' => $role_prefix . 'dashboard', 'icon' => 'fa-tachometer-alt', 'label' => 'Dashboard'],
+            ['id' => 'profile', 'href' => $role_prefix . 'profile.php', 'icon' => 'fa-user-circle', 'label' => 'Profile'],
             ['id' => 'announcements', 'href' => $role_prefix . 'announcements', 'icon' => 'fa-bullhorn', 'label' => 'Announcements'],
+            ['id' => 'platform-reports', 'href' => ($in_role_folder ? '../super-admin/' : 'super-admin/') . 'reports.php', 'icon' => 'fa-chart-bar', 'label' => 'Platform Reports'],
             ['id' => 'announcement-ticker', 'href' => $role_prefix . 'announcement-ticker', 'icon' => 'fa-scroll', 'label' => 'Ticker Messages'],
             ['id' => 'hero-slides', 'href' => $role_prefix . 'hero-slides', 'icon' => 'fa-images', 'label' => 'Hero Slides'],
             ['id' => 'notes', 'href' => $role_prefix . 'notes', 'icon' => 'fa-sticky-note', 'label' => 'Notes Board'],
@@ -89,7 +93,7 @@ switch ($role) {
 if ($role === 'admin' && auth_role() === 'super_admin') {
     array_splice($items, 1, 0, [[
         'id' => 'schools',
-        'href' => ($in_role_folder ? '' : 'admin/') . 'schools.php',
+        'href' => ($superAdminCompatFolder ? '../admin/' : ($in_role_folder ? '' : 'admin/')) . 'schools.php',
         'icon' => 'fa-school',
         'label' => 'Manage Schools',
     ]]);

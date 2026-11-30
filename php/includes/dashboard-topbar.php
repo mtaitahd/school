@@ -7,6 +7,24 @@ $display_name = auth_display_name() ?: strtoupper($dashboard_role ?? auth_role()
 
 $notification_count = 0;
 $notifications = [];
+$schoolNotifications = [];
+$schoolNotificationCount = 0;
+$pendingSchoolCount = 0;
+if (isset($database) && auth_role() === 'school_admin') {
+    try {
+        $schoolNotifications = $database->fetchAll('SELECT notification_id,title,message,created_at FROM school_notifications WHERE school_id=? AND user_id=? AND read_at IS NULL ORDER BY created_at DESC LIMIT 5', [tenant_school_id(), auth_user_id()]);
+        $schoolNotificationCount = count($schoolNotifications);
+    } catch (Throwable $e) {
+        error_log('School notification menu query failed: ' . $e->getMessage());
+    }
+}
+if (isset($database) && auth_role() === 'super_admin') {
+    try {
+        $pendingSchoolCount = (int)($database->fetchOne("SELECT COUNT(*) total FROM schools WHERE status='pending'")['total'] ?? 0);
+    } catch (Throwable $e) {
+        error_log('Pending school notification query failed: ' . $e->getMessage());
+    }
+}
 if (isset($database) && auth_role() === 'parent') {
     $parent_id = auth_user_id();
     try {
@@ -80,6 +98,23 @@ if (isset($database) && auth_role() === 'parent') {
         </li>
         <?php endif; ?>
 
+        <?php if (auth_role() === 'school_admin' || auth_role() === 'super_admin'): ?>
+        <li class="nav-item dropdown no-arrow mx-1">
+            <a class="nav-link dropdown-toggle" href="#" id="adminAlertsDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">
+                <i class="fas fa-bell fa-fw"></i>
+                <?php $adminAlertCount = auth_role() === 'school_admin' ? $schoolNotificationCount : $pendingSchoolCount; if ($adminAlertCount > 0): ?><span class="badge badge-danger badge-counter"><?php echo $adminAlertCount > 9 ? '9+' : $adminAlertCount; ?></span><?php endif; ?>
+            </a>
+            <div class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="adminAlertsDropdown">
+                <h6 class="dropdown-header"><?php echo auth_role() === 'school_admin' ? 'School Notifications' : 'School Applications'; ?></h6>
+                <?php if (auth_role() === 'school_admin'): ?>
+                    <?php if (!$schoolNotifications): ?><span class="dropdown-item-text small text-secondary">You are all caught up.</span><?php else: foreach ($schoolNotifications as $item): ?><a class="dropdown-item" href="notifications.php"><strong class="d-block small"><?php echo htmlspecialchars(substr($item['title'], 0, 72), ENT_QUOTES, 'UTF-8'); ?></strong><span class="small text-secondary"><?php echo htmlspecialchars(substr($item['message'], 0, 96), ENT_QUOTES, 'UTF-8'); ?></span></a><?php endforeach; ?><a class="dropdown-item text-center small" href="notifications.php">View all notifications</a><?php endif; ?>
+                <?php else: ?>
+                    <?php if ($pendingSchoolCount): ?><a class="dropdown-item d-flex justify-content-between align-items-center" href="<?php echo $base; ?>admin/schools.php"><span>Pending school applications</span><span class="badge bg-warning text-dark"><?php echo $pendingSchoolCount; ?></span></a><?php else: ?><span class="dropdown-item-text small text-secondary">No pending applications.</span><?php endif; ?>
+                <?php endif; ?>
+            </div>
+        </li>
+        <?php endif; ?>
+
         <div class="topbar-divider d-none d-sm-block"></div>
 
         <li class="nav-item dropdown no-arrow">
@@ -90,7 +125,7 @@ if (isset($database) && auth_role() === 'parent') {
                 </div>
             </a>
             <div class="dropdown-menu dropdown-menu-right shadow animated--grow-in" aria-labelledby="userDropdown">
-                <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#manageAccountModal">
+                <a class="dropdown-item" href="<?php echo auth_role() === 'super_admin' ? $base . 'admin/profile.php' : (auth_role() === 'school_admin' ? 'profile.php' : '#'); ?>" <?php if (!in_array(auth_role(), ['super_admin','school_admin'], true)): ?>data-bs-toggle="modal" data-bs-target="#manageAccountModal"<?php endif; ?>>
                     <i class="fas fa-user fa-sm fa-fw mr-2 text-gray-400"></i> Profile
                 </a>
                 <div class="dropdown-divider"></div>
