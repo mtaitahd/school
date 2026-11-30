@@ -33,8 +33,13 @@ if (auth_role() !== $dashboard_role && !$platformToolsAccess) {
 // while rendering the Super Admin dashboard can raise a fatal SQL exception.
 // Keep migrations enabled for the learner/teacher/parent dashboards only.
 if (isset($database) && in_array($dashboard_role, ['teacher', 'parent', 'learner'], true)) {
-    ensure_schema_v2($database);
-    ensure_schema_v4_number_groups($database);
+    try {
+        ensure_schema_v2($database);
+        ensure_schema_v4_number_groups($database);
+    } catch (Throwable $e) {
+        // A legacy schema repair must not take down an otherwise usable dashboard.
+        error_log(ucfirst($dashboard_role) . ' dashboard migration failed: ' . $e->getMessage());
+    }
 }
 
 $layout = 'dashboard';

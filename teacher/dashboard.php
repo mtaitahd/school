@@ -2,16 +2,35 @@
 require_once __DIR__ . '/../php/includes/session.php';
 require_once __DIR__ . '/../php/includes/auth.php';
 require_once __DIR__ . '/../php/db_connection.php';
+require_once __DIR__ . '/../php/includes/migrate.php';
 
 // Check if user is logged in and is a teacher
-if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher') {
+if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'teacher') {
     header('Location: login');
     exit;
 }
 
+// Some teacher-dashboard queries use tables created by the shared schema
+// migrations. Run them before querying, not later when the page shell loads.
+try {
+    ensure_schema_v2($database);
+    ensure_schema_v4_number_groups($database);
+} catch (Throwable $e) {
+    error_log('Teacher dashboard migration failed: ' . $e->getMessage());
+}
+
+$safeFetchAll = static function (string $sql, array $params = []) use ($database): array {
+    try {
+        return $database->fetchAll($sql, $params);
+    } catch (Throwable $e) {
+        error_log('Teacher dashboard data query failed: ' . $e->getMessage());
+        return [];
+    }
+};
+
 // Fetch teacher's assigned learners (children whose parent_id is linked to this teacher)
 // For now, we'll show all learners
-$learners = $database->fetchAll("
+$learners = $safeFetchAll("
     SELECT u.*,
            (SELECT COUNT(*) FROM progress p WHERE p.user_id = u.user_id AND p.completed = 1) as completed_activities,
            (SELECT SUM(p.stars_earned) FROM progress p WHERE p.user_id = u.user_id) as total_stars,
@@ -29,7 +48,7 @@ $learners = $database->fetchAll("
 ", [$_SESSION['user_id'], $_SESSION['user_id'], $_SESSION['school_id'] ?? null, $_SESSION['school_id'] ?? null, $_SESSION['user_id'], $_SESSION['school_id'] ?? null, $_SESSION['school_id'] ?? null]);
 
 // Fetch module statistics
-$module_stats = $database->fetchAll("
+$module_stats = $safeFetchAll("
     SELECT m.module_name,
            COUNT(DISTINCT p.user_id) as active_learners,
            AVG(p.score) as avg_score
@@ -48,7 +67,7 @@ $module_stats = $database->fetchAll("
 ", [$_SESSION['school_id'] ?? null, $_SESSION['school_id'] ?? null, $_SESSION['user_id'], $_SESSION['school_id'] ?? null]);
 
 // Fetch recent activity
-$recent_activity = $database->fetchAll("
+$recent_activity = $safeFetchAll("
     SELECT p.*, u.first_name, u.last_name, a.activity_name, m.module_name
     FROM progress p
     JOIN users u ON p.user_id = u.user_id
@@ -82,23 +101,26 @@ $lang_page = 'dashboard.php';
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../css/style.css">
 </head>
-<body class="dashboard-body">
+<body class="dashboard-body admin-dashboard-theme">
 <?php include '../php/includes/dashboard-start.php'; ?>
 
-        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
-            <h1 class="h3 mb-0 text-gray-800" style="font-family:'Poppins',sans-serif;font-weight:700;">Teacher Dashboard</h1>
-            <div class="d-flex gap-2 flex-wrap">
-                <a href="learners?add=1" class="btn btn-primary" style="background:var(--primary-blue);border:none;border-radius:50px;padding:8px 22px;font-family:'Poppins',sans-serif;font-weight:600;font-size:0.85rem;text-decoration:none;">
+        <div class="admin-page-heading">
+            <div>
+                <h1>Teacher Dashboard</h1>
+                <p>Overview of your learners and classroom activity.</p>
+            </div>
+            <div class="admin-quick-actions">
+                <a href="learners?add=1">
                     <i class="fas fa-user-plus me-2"></i>Add Student
                 </a>
-                <a href="learners" class="btn btn-success" style="background:var(--primary-green);border:none;border-radius:50px;padding:8px 22px;font-family:'Poppins',sans-serif;font-weight:600;font-size:0.85rem;text-decoration:none;">
+                <a href="learners">
                     <i class="fas fa-users me-2"></i>Manage Learners
                 </a>
-                <button type="button" class="btn btn-warning" style="background:#e6a800;border:none;border-radius:50px;padding:8px 22px;font-family:'Poppins',sans-serif;font-weight:600;font-size:0.85rem;color:#fff;" data-bs-toggle="modal" data-bs-target="#createClassModal">
+                <a href="#createClassModal" data-bs-toggle="modal" data-bs-target="#createClassModal">
                     <i class="fas fa-plus-circle me-2"></i>Create Class
-                </button>
+                </a>
                 <?php if (!empty($_SESSION['school_id'])): ?>
-                <a href="../school/notifications.php" class="btn btn-outline-primary">School notifications</a>
+                <a href="../school/notifications.php"><i class="fas fa-bell me-2"></i>Notifications</a>
                 <?php endif; ?>
             </div>
         </div>
@@ -116,71 +138,31 @@ $lang_page = 'dashboard.php';
         <!-- Statistics Cards -->
         <div class="row g-4 mb-4">
             <div class="col-xl-3 col-md-6">
-                <div class="card h-100 py-2" style="border-left:4px solid var(--primary-blue);">
-                    <div class="card-body">
-                        <div class="row align-items-center">
-                            <div class="col">
-                                <div class="text-xs fw-bold text-uppercase mb-1" style="color:var(--primary-blue);">Total Learners</div>
-                                <div class="h3 mb-0 fw-bold" style="color:var(--primary-blue);"><?php echo count($learners); ?></div>
-                            </div>
-                            <div class="col-auto">
-                                <div class="icon-circle" style="background:var(--primary-blue);"><i class="fas fa-users text-white"></i></div>
-                            </div>
-                        </div>
-                    </div>
+                <div class="admin-stat-card">
+                    <span class="admin-stat-icon blue"><i class="fas fa-users"></i></span>
+                    <span class="admin-stat-copy"><strong><?php echo count($learners); ?></strong><span>Total Learners</span></span>
                 </div>
             </div>
             <div class="col-xl-3 col-md-6">
-                <div class="card h-100 py-2" style="border-left:4px solid var(--primary-green);">
-                    <div class="card-body">
-                        <div class="row align-items-center">
-                            <div class="col">
-                                <div class="text-xs fw-bold text-uppercase mb-1" style="color:var(--primary-green);">Completed Activities</div>
-                                <div class="h3 mb-0 fw-bold" style="color:var(--primary-green);">
-                                    <?php
-                                    $from_progress = array_sum(array_column($learners, 'completed_activities'));
-                                    $from_assignments = array_sum(array_column($learners, 'completed_assignments'));
-                                    echo max($from_progress, $from_assignments);
-                                    ?>
-                                </div>
-                            </div>
-                            <div class="col-auto">
-                                <div class="icon-circle" style="background:var(--primary-green);"><i class="fas fa-check-circle text-white"></i></div>
-                            </div>
-                        </div>
-                    </div>
+                <div class="admin-stat-card">
+                    <span class="admin-stat-icon green"><i class="fas fa-check-circle"></i></span>
+                    <span class="admin-stat-copy"><strong><?php
+                        $from_progress = array_sum(array_column($learners, 'completed_activities'));
+                        $from_assignments = array_sum(array_column($learners, 'completed_assignments'));
+                        echo max($from_progress, $from_assignments);
+                    ?></strong><span>Completed Activities</span></span>
                 </div>
             </div>
             <div class="col-xl-3 col-md-6">
-                <div class="card h-100 py-2" style="border-left:4px solid #e6a800;">
-                    <div class="card-body">
-                        <div class="row align-items-center">
-                            <div class="col">
-                                <div class="text-xs fw-bold text-uppercase mb-1" style="color:#e6a800;">Total Stars Earned</div>
-                                <div class="h3 mb-0 fw-bold" style="color:#e6a800;">
-                                    <?php echo array_sum(array_column($learners, 'total_stars')); ?>
-                                </div>
-                            </div>
-                            <div class="col-auto">
-                                <div class="icon-circle" style="background:#e6a800;"><i class="fas fa-star text-white"></i></div>
-                            </div>
-                        </div>
-                    </div>
+                <div class="admin-stat-card">
+                    <span class="admin-stat-icon orange"><i class="fas fa-star"></i></span>
+                    <span class="admin-stat-copy"><strong><?php echo (int) array_sum(array_column($learners, 'total_stars')); ?></strong><span>Total Stars Earned</span></span>
                 </div>
             </div>
             <div class="col-xl-3 col-md-6">
-                <div class="card h-100 py-2" style="border-left:4px solid var(--primary-purple);">
-                    <div class="card-body">
-                        <div class="row align-items-center">
-                            <div class="col">
-                                <div class="text-xs fw-bold text-uppercase mb-1" style="color:var(--primary-purple);">Active Modules</div>
-                                <div class="h3 mb-0 fw-bold" style="color:var(--primary-purple);"><?php echo count($module_stats); ?></div>
-                            </div>
-                            <div class="col-auto">
-                                <div class="icon-circle" style="background:var(--primary-purple);"><i class="fas fa-tasks text-white"></i></div>
-                            </div>
-                        </div>
-                    </div>
+                <div class="admin-stat-card">
+                    <span class="admin-stat-icon pink"><i class="fas fa-tasks"></i></span>
+                    <span class="admin-stat-copy"><strong><?php echo count($module_stats); ?></strong><span>Active Modules</span></span>
                 </div>
             </div>
         </div>
@@ -188,7 +170,7 @@ $lang_page = 'dashboard.php';
         <!-- Create Class Modal -->
         <div class="modal fade" id="createClassModal" tabindex="-1" aria-labelledby="createClassModalLabel" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered modal-lg">
-                <div class="modal-content">
+                <div class="modal-content admin-modal">
                     <div class="modal-header">
                         <h5 class="modal-title" id="createClassModalLabel">Create a New Class</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
