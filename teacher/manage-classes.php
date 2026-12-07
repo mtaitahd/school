@@ -93,7 +93,7 @@ $classes = $database->fetchAll("
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../css/style.css">
 </head>
-<body class="dashboard-body">
+<body class="dashboard-body admin-dashboard-theme">
     <?php
     require_once __DIR__ . '/../php/includes/lang.php';
     $base_path = '../';
@@ -134,6 +134,7 @@ $classes = $database->fetchAll("
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <form method="POST" action="">
+                    <?php echo csrf_field(); ?>
                     <input type="hidden" name="action" id="classFormAction" value="create">
                     <input type="hidden" name="class_id" id="classFormId" value="">
                     <div class="modal-body">
@@ -215,6 +216,7 @@ $classes = $database->fetchAll("
                                     <i class="fas fa-edit"></i>
                                 </a>
                                 <form method="POST" action="" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this class?');">
+                                    <?php echo csrf_field(); ?>
                                     <input type="hidden" name="action" value="delete">
                                     <input type="hidden" name="class_id" value="<?php echo $class['class_id']; ?>">
                                     <button type="submit" class="btn-child btn-child-danger" style="min-height: 40px; min-width: 40px;">

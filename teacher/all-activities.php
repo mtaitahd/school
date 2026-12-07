@@ -1,5 +1,6 @@
 <?php
 session_start();
+require_once __DIR__ . '/../php/includes/csrf.php';
 require_once __DIR__ . '/../php/db_connection.php';
 
 // Check if user is logged in and is a teacher
@@ -33,7 +34,7 @@ $game_count = count(array_filter($activities, fn($a) => $a['activity_type'] === 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../css/style.css">
 </head>
-<body class="dashboard-body">
+<body class="dashboard-body admin-dashboard-theme">
     <?php
     require_once __DIR__ . '/../php/includes/lang.php';
     $base_path = '../';
@@ -136,6 +137,7 @@ $game_count = count(array_filter($activities, fn($a) => $a['activity_type'] === 
                                     <i class="fas fa-edit"></i>
                                 </a>
                                 <form method="POST" action="activity-library" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this activity?');">
+                                    <?php echo csrf_field(); ?>
                                     <input type="hidden" name="action" value="delete">
                                     <input type="hidden" name="activity_id" value="<?php echo $activity['activity_id']; ?>">
                                     <button type="submit" class="btn-child btn-child-danger" style="min-height: 35px; min-width: 35px; font-size: 0.8rem; padding: 0 10px; margin-left: 5px;">

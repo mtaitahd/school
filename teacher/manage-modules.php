@@ -97,7 +97,7 @@ if (isset($_GET['edit'])) {
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../css/style.css">
 </head>
-<body class="dashboard-body">
+<body class="dashboard-body admin-dashboard-theme">
     <?php
     require_once __DIR__ . '/../php/includes/lang.php';
     $base_path = '../';
@@ -133,6 +133,7 @@ if (isset($_GET['edit'])) {
             <h3 class="dashboard-card-title"><?php echo $editing_module ? 'Edit Module' : 'Create New Module'; ?></h3>
         </div>
         <form method="POST" action="">
+            <?php echo csrf_field(); ?>
             <input type="hidden" name="action" value="<?php echo $editing_module ? 'update' : 'create'; ?>">
             <?php if ($editing_module): ?>
                 <input type="hidden" name="module_id" value="<?php echo $editing_module['module_id']; ?>">
@@ -246,6 +247,7 @@ if (isset($_GET['edit'])) {
                                     <i class="fas fa-edit"></i>
                                 </a>
                                 <form method="POST" action="" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this module? This will also delete all activities in this module.');">
+                                    <?php echo csrf_field(); ?>
                                     <input type="hidden" name="action" value="delete">
                                     <input type="hidden" name="module_id" value="<?php echo $module['module_id']; ?>">
                                     <button type="submit" class="btn-child btn-child-danger" style="min-height: 40px; min-width: 40px;">

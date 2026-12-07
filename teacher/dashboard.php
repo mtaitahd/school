@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../php/includes/session.php';
 require_once __DIR__ . '/../php/includes/auth.php';
+require_once __DIR__ . '/../php/includes/csrf.php';
 require_once __DIR__ . '/../php/db_connection.php';
 require_once __DIR__ . '/../php/includes/migrate.php';
 
@@ -42,10 +43,12 @@ $learners = $safeFetchAll("
         (u.school_id = ? AND EXISTS (
             SELECT 1 FROM class_enrollments ce JOIN classes tc ON tc.class_id = ce.class_id
             WHERE ce.student_id = u.user_id AND tc.teacher_id = ? AND tc.school_id = ? AND ce.school_id = ?
-        ))
+        ) OR (u.school_id = ? AND EXISTS (
+            SELECT 1 FROM student_access_codes sac WHERE sac.student_id = u.user_id AND sac.teacher_id = ? AND sac.is_active = 1
+        )))
     )
     ORDER BY u.created_at DESC
-", [$_SESSION['user_id'], $_SESSION['user_id'], $_SESSION['school_id'] ?? null, $_SESSION['school_id'] ?? null, $_SESSION['user_id'], $_SESSION['school_id'] ?? null, $_SESSION['school_id'] ?? null]);
+", [$_SESSION['user_id'], $_SESSION['user_id'], $_SESSION['school_id'] ?? null, $_SESSION['school_id'] ?? null, $_SESSION['user_id'], $_SESSION['school_id'] ?? null, $_SESSION['school_id'] ?? null, $_SESSION['school_id'] ?? null, $_SESSION['user_id']]);
 
 // Fetch module statistics
 $module_stats = $safeFetchAll("
@@ -61,10 +64,12 @@ $module_stats = $safeFetchAll("
         (pu.school_id = ? AND EXISTS (
             SELECT 1 FROM class_enrollments ce JOIN classes tc ON tc.class_id=ce.class_id
             WHERE ce.student_id=pu.user_id AND tc.teacher_id=? AND tc.school_id=?
-        ))
+        ) OR (pu.school_id = ? AND EXISTS (
+            SELECT 1 FROM student_access_codes sac WHERE sac.student_id=pu.user_id AND sac.teacher_id=? AND sac.is_active=1
+        )))
     )
     GROUP BY m.module_id, m.module_name
-", [$_SESSION['school_id'] ?? null, $_SESSION['school_id'] ?? null, $_SESSION['user_id'], $_SESSION['school_id'] ?? null]);
+", [$_SESSION['school_id'] ?? null, $_SESSION['school_id'] ?? null, $_SESSION['user_id'], $_SESSION['school_id'] ?? null, $_SESSION['school_id'] ?? null, $_SESSION['user_id']]);
 
 // Fetch recent activity
 $recent_activity = $safeFetchAll("
@@ -77,11 +82,13 @@ $recent_activity = $safeFetchAll("
         u.school_id = ? AND EXISTS (
             SELECT 1 FROM class_enrollments ce JOIN classes tc ON tc.class_id=ce.class_id
             WHERE ce.student_id=u.user_id AND tc.teacher_id=? AND tc.school_id=?
-        )
+        ) OR (u.school_id = ? AND EXISTS (
+            SELECT 1 FROM student_access_codes sac WHERE sac.student_id=u.user_id AND sac.teacher_id=? AND sac.is_active=1
+        ))
     )
     ORDER BY p.last_attempt_at DESC
     LIMIT 10
-", [$_SESSION['school_id'] ?? null, $_SESSION['school_id'] ?? null, $_SESSION['user_id'], $_SESSION['school_id'] ?? null]);
+", [$_SESSION['school_id'] ?? null, $_SESSION['school_id'] ?? null, $_SESSION['user_id'], $_SESSION['school_id'] ?? null, $_SESSION['school_id'] ?? null, $_SESSION['user_id']]);
 
 require_once __DIR__ . '/../php/includes/lang.php';
 $base_path = '../';
@@ -176,6 +183,7 @@ $lang_page = 'dashboard.php';
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <form method="POST" action="create-class">
+                        <?php echo csrf_field(); ?>
                         <div class="modal-body">
                             <div class="mb-3">
                                 <label for="class_name" class="form-label fw-semibold" style="font-size:0.85rem;color:var(--text-dark);">Class Name</label>

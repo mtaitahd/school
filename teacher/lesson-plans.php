@@ -80,7 +80,7 @@ $lesson_plans = $database->fetchAll("
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../css/style.css">
 </head>
-<body class="dashboard-body">
+<body class="dashboard-body admin-dashboard-theme">
     <?php
     require_once __DIR__ . '/../php/includes/lang.php';
     $base_path = '../';
@@ -125,6 +125,7 @@ $lesson_plans = $database->fetchAll("
             <p style="color: var(--text-light); margin-bottom: 20px;">Set up a new lesson plan for your class with activities and materials.</p>
             
             <form method="POST" action="">
+                <?php echo csrf_field(); ?>
                 <div class="mb-20">
                     <label for="title" class="form-label" style="font-weight: 600; color: var(--text-dark);">
                         <i class="fas fa-heading" style="margin-right: 8px;"></i>Title
@@ -381,6 +382,7 @@ $lesson_plans = $database->fetchAll("
                 <button type="button" class="kona-modal-close" data-modal-close>&times;</button>
             </div>
             <form method="POST" action="">
+                <?php echo csrf_field(); ?>
                 <div class="kona-modal-body">
                     <div class="form-group-child">
                         <label class="form-label-child">Title *</label>

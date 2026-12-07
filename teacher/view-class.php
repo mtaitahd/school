@@ -98,7 +98,7 @@ function generateAccessCode() {
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../css/style.css">
 </head>
-<body class="dashboard-body">
+<body class="dashboard-body admin-dashboard-theme">
     <?php
     require_once __DIR__ . '/../php/includes/lang.php';
     $base_path = '../';
@@ -139,6 +139,7 @@ function generateAccessCode() {
             <h3 class="dashboard-card-title">Add Student to Class</h3>
         </div>
         <form method="POST" action="">
+            <?php echo csrf_field(); ?>
             <input type="hidden" name="action" value="add_student">
             <div class="form-group-child">
                 <label class="form-label-child">Select Student</label>

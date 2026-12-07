@@ -16,7 +16,9 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher') {
 
 $teacher_id = (int) $_SESSION['user_id'];
 $school_id = !empty($_SESSION['school_id']) ? (int)$_SESSION['school_id'] : null;
-$redirect = $_POST['redirect'] ?? 'learners';
+$redirect = in_array($_POST['redirect'] ?? '', ['learners', 'dashboard'], true)
+    ? $_POST['redirect']
+    : 'learners';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || ($_POST['action'] ?? '') !== 'add_student') {
     header('Location: ' . $redirect);
@@ -25,18 +27,17 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || ($_POST['action'] ?? '') !== 'add_s
 
 csrf_require();
 
-$fullname = trim($_POST['fullname'] ?? '');
+$fullname = trim((string)($_POST['fullname'] ?? ''));
 $age = isset($_POST['age']) ? (int) $_POST['age'] : 0;
-$gender = trim($_POST['gender'] ?? '');
-$parent_phone = trim($_POST['parent_phone'] ?? '');
+$gender = trim((string)($_POST['gender'] ?? ''));
+$parent_phone = trim((string)($_POST['parent_phone'] ?? ''));
 $class_id = !empty($_POST['class_id']) ? (int) $_POST['class_id'] : null;
 
-// Split fullname into first and last name
-$nameParts = explode(' ', $fullname, 2);
-$first_name = $nameParts[0];
+$nameParts = preg_split('/\s+/u', $fullname, 2) ?: [];
+$first_name = $nameParts[0] ?? '';
 $last_name = $nameParts[1] ?? '';
 
-if ($fullname === '') {
+if ($fullname === '' || strlen($first_name) > 50 || strlen($last_name) > 50 || $age < 1 || $age > 120 || !in_array($gender, ['Male', 'Female', 'Other'], true) || strlen($parent_phone) > 20) {
     header('Location: ' . $redirect . '?error=missing_fields');
     exit;
 }
@@ -66,49 +67,63 @@ $hashed = password_hash($password, PASSWORD_DEFAULT);
 $codeGenerator = new ClaimCodeGenerator();
 $claim_code = $codeGenerator->generateCode();
 
-$student_id = $database->insert(
-    "INSERT INTO users (username, password, role, school_id, require_password_login, account_origin, first_name, last_name, age, gender, parent_phone, claim_code, claim_code_created_at)
-     VALUES (?, ?, 'learner', ?, 1, ?, ?, ?, ?, ?, ?, ?, NOW())",
-    [$username, $hashed, $school_id, $school_id ? 'school' : 'legacy', $first_name, $last_name, $age, $gender, $parent_phone, $claim_code]
-);
+$pdo = null;
+try {
+    $pdo = $database->getPdo();
+    $pdo->beginTransaction();
+    $student_id = $database->insert(
+        "INSERT INTO users (username, password, role, school_id, require_password_login, account_origin, first_name, last_name, age, gender, parent_phone, claim_code, claim_code_created_at)
+         VALUES (?, ?, 'learner', ?, 1, ?, ?, ?, ?, ?, ?, ?, NOW())",
+        [$username, $hashed, $school_id, $school_id ? 'school' : 'legacy', $first_name, $last_name, $age, $gender, $parent_phone ?: null, $claim_code]
+    );
+    if (!$student_id) throw new RuntimeException('Learner account insert failed.');
 
-if ($student_id) {
-    $_SESSION['new_learner_credentials'] = [
-        'username' => $username,
-        'password' => $password,
-        'claim_code' => $claim_code,
-        'name' => $fullname,
-    ];
-    $access_code = strtoupper(substr(md5(uniqid((string) mt_rand(), true)), 0, 8));
-    $database->insert(
+    $access_code = strtoupper(bin2hex(random_bytes(4)));
+    if (!$database->insert(
         'INSERT INTO student_access_codes (student_id, teacher_id, access_code) VALUES (?, ?, ?)',
         [$student_id, $teacher_id, $access_code]
-    );
-    if ($school_id) {
-        $database->insert("INSERT INTO school_memberships (school_id,user_id,membership_role,status) VALUES (?,?,'learner','active')", [$school_id,$student_id]);
-    }
-    if ($class_id) {
-        $database->insert('INSERT INTO class_enrollments (class_id, student_id, school_id) VALUES (?, ?, ?)', [$class_id, $student_id, $school_id]);
-    }
-    $smsErrorParam = '';
-    if ($parent_phone !== '') {
-        try {
-            $sms = new SmsService();
-            $msg = "Kona Ya Hisabati: Learner username: $username. Ask the school for the initial password. Claim code: $claim_code. Use the claim code to link your child on your parent dashboard.";
-            $smsResult = $sms->sendSMS($parent_phone, $msg, 'parent_link', 'parent', $student_id);
-            if (!$smsResult['success']) {
-                $smsErrorParam = '&sms_error=' . urlencode('Message not sent');
-            } elseif (!empty($smsResult['queued'])) {
-                $smsErrorParam = '&sms_error=' . urlencode('Message sent');
-            }
-        } catch (Exception $e) {
-            $smsErrorParam = '&sms_error=' . urlencode('Message not sent');
-        }
-    }
-    header('Location: ' . $redirect . '?success=1' . $smsErrorParam);
-} else {
+    )) throw new RuntimeException('Learner access code insert failed.');
+
+    if ($school_id && !$database->insert(
+        "INSERT INTO school_memberships (school_id,user_id,membership_role,status) VALUES (?,?,'learner','active')",
+        [$school_id, $student_id]
+    )) throw new RuntimeException('Learner school membership insert failed.');
+
+    if ($class_id && !$database->insert(
+        'INSERT INTO class_enrollments (class_id, student_id, school_id) VALUES (?, ?, ?)',
+        [$class_id, $student_id, $school_id]
+    )) throw new RuntimeException('Learner class enrollment insert failed.');
+    $pdo->commit();
+} catch (Throwable $e) {
+    if ($pdo && $pdo->inTransaction()) $pdo->rollBack();
+    error_log('Teacher add learner failed: ' . $e->getMessage());
     header('Location: ' . $redirect . '?error=create_failed');
+    exit;
 }
+
+$_SESSION['new_learner_credentials'] = [
+    'username' => $username,
+    'password' => $password,
+    'claim_code' => $claim_code,
+    'name' => $fullname,
+];
+$smsErrorParam = '';
+if ($parent_phone !== '') {
+    try {
+        $sms = new SmsService();
+        $msg = "Kona Ya Hisabati: Learner username: $username. Ask the school for the initial password. Claim code: $claim_code. Use the claim code to link your child on your parent dashboard.";
+        $smsResult = $sms->sendSMS($parent_phone, $msg, 'parent_link', 'parent', $student_id);
+        if (empty($smsResult['success'])) {
+            $smsErrorParam = '&sms_error=' . urlencode('Message not sent');
+        } elseif (!empty($smsResult['queued'])) {
+            $smsErrorParam = '&sms_error=' . urlencode('Message sent');
+        }
+    } catch (Throwable $e) {
+        error_log('Learner parent SMS failed: ' . $e->getMessage());
+        $smsErrorParam = '&sms_error=' . urlencode('Message not sent');
+    }
+}
+header('Location: ' . $redirect . '?success=1' . $smsErrorParam);
 exit;
 
 

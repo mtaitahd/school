@@ -6,11 +6,16 @@ require_once __DIR__ . '/../php/db_connection.php';
 require_once __DIR__ . '/../php/includes/lang.php';
 require_once __DIR__ . '/../php/includes/auth.php';
 require_once __DIR__ . '/../php/includes/migrate.php';
-ensure_schema_v2($database);
 
 sec_require_rate_limit();
 
 auth_require_role(['teacher'], 'login.php');
+try {
+    ensure_schema_v2($database);
+    ensure_schema_v4_number_groups($database);
+} catch (Throwable $e) {
+    error_log('Teacher activity assignment migration failed: ' . $e->getMessage());
+}
 
 $teacher_id = auth_user_id();
 $school_id = !empty($_SESSION['school_id']) ? (int)$_SESSION['school_id'] : null;
@@ -22,8 +27,8 @@ $message = '';
 $error = '';
 
 $learners = $database->fetchAll(
-    "SELECT u.user_id, u.first_name, u.last_name, u.username FROM users u WHERE u.role = 'learner' AND u.is_active = 1 AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=? AND ce.school_id=u.school_id))) ORDER BY u.first_name",
-    [$school_id,$school_id,$teacher_id,$school_id]
+    "SELECT u.user_id, u.first_name, u.last_name, u.username FROM users u WHERE u.role = 'learner' AND u.is_active = 1 AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND (EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=? AND ce.school_id=u.school_id) OR EXISTS (SELECT 1 FROM student_access_codes sac WHERE sac.student_id=u.user_id AND sac.teacher_id=? AND sac.is_active=1)))) ORDER BY u.first_name",
+    [$school_id,$school_id,$teacher_id,$school_id,$teacher_id]
 );
 $activities = $database->fetchAll(
     "SELECT a.activity_id, a.activity_name, m.module_name
@@ -55,8 +60,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Handle bulk assignment to all students
         if ($learner_id === 'all') {
             $all_learners = $database->fetchAll(
-                "SELECT u.user_id FROM users u WHERE u.role = 'learner' AND u.is_active = 1 AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=? AND ce.school_id=u.school_id)))",
-                [$school_id,$school_id,$teacher_id,$school_id]
+                "SELECT u.user_id FROM users u WHERE u.role = 'learner' AND u.is_active = 1 AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND (EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=? AND ce.school_id=u.school_id) OR EXISTS (SELECT 1 FROM student_access_codes sac WHERE sac.student_id=u.user_id AND sac.teacher_id=? AND sac.is_active=1))))",
+                [$school_id,$school_id,$teacher_id,$school_id,$teacher_id]
             );
 
             $assignment_created = false;
@@ -91,7 +96,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             // Single learner assignment
             $learner_id = (int) $learner_id;
-            $assignedLearner = $database->fetchOne("SELECT u.user_id FROM users u WHERE u.user_id=? AND u.role='learner' AND u.is_active=1 AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=? AND ce.school_id=u.school_id)))", [$learner_id,$school_id,$school_id,$teacher_id,$school_id]);
+            $assignedLearner = $database->fetchOne("SELECT u.user_id FROM users u WHERE u.user_id=? AND u.role='learner' AND u.is_active=1 AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND (EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=? AND ce.school_id=u.school_id) OR EXISTS (SELECT 1 FROM student_access_codes sac WHERE sac.student_id=u.user_id AND sac.teacher_id=? AND sac.is_active=1))))", [$learner_id,$school_id,$school_id,$teacher_id,$school_id,$teacher_id]);
             if (!$assignedLearner) { $error='This learner is not assigned to your classes.'; }
             $exists = $database->fetchOne(
                 "SELECT assignment_id FROM assignments WHERE teacher_id = ? AND title LIKE ? AND (school_id = ? OR (school_id IS NULL AND ? IS NULL))",
@@ -117,8 +122,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     // Send SMS notification if parent has phone
                     $student = $database->fetchOne(
-                        "SELECT u.*, p.phone FROM users u LEFT JOIN parent_student_links psl ON u.user_id = psl.student_id LEFT JOIN users p ON psl.parent_id = p.user_id WHERE u.user_id = ? AND u.role = 'learner' AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=? AND ce.school_id=u.school_id)))",
-                        [$learner_id,$school_id,$school_id,$teacher_id,$school_id]
+                        "SELECT u.*, p.phone FROM users u LEFT JOIN parent_student_links psl ON u.user_id = psl.student_id LEFT JOIN users p ON psl.parent_id = p.user_id WHERE u.user_id = ? AND u.role = 'learner' AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND (EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=? AND ce.school_id=u.school_id) OR EXISTS (SELECT 1 FROM student_access_codes sac WHERE sac.student_id=u.user_id AND sac.teacher_id=? AND sac.is_active=1))))",
+                        [$learner_id,$school_id,$school_id,$teacher_id,$school_id,$teacher_id]
                     );
 
                     $sms_status = '';
@@ -186,7 +191,7 @@ $assign_stats = $database->fetchOne(
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../css/style.css">
 </head>
-<body class="dashboard-body">
+<body class="dashboard-body admin-dashboard-theme">
 <?php include '../php/includes/dashboard-start.php'; ?>
 
         <h1 class="activity-title">Assign Activity</h1>
@@ -219,6 +224,7 @@ $assign_stats = $database->fetchOne(
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <form method="POST" action="">
+                        <?php echo csrf_field(); ?>
                         <div class="modal-body">
                             <div class="row-child">
                                 <div class="col-child-3 form-group-child">

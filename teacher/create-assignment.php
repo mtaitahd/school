@@ -4,7 +4,6 @@ require_once __DIR__ . '/../php/includes/security.php';
 require_once __DIR__ . '/../php/includes/csrf.php';
 require_once __DIR__ . '/../php/db_connection.php';
 require_once __DIR__ . '/../php/includes/migrate.php';
-ensure_schema_v2($database);
 
 sec_require_rate_limit();
 
@@ -12,6 +11,13 @@ sec_require_rate_limit();
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher') {
     header('Location: login');
     exit;
+}
+
+try {
+    ensure_schema_v2($database);
+    ensure_schema_v4_number_groups($database);
+} catch (Throwable $e) {
+    error_log('Teacher assignment page migration failed: ' . $e->getMessage());
 }
 
 $teacher_id = $_SESSION['user_id'];
@@ -83,7 +89,7 @@ $classes = $database->fetchAll("
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../css/style.css">
 </head>
-<body class="dashboard-body">
+<body class="dashboard-body admin-dashboard-theme">
     <?php
     require_once __DIR__ . '/../php/includes/lang.php';
     $base_path = '../';
@@ -106,6 +112,7 @@ $classes = $database->fetchAll("
 
     <div class="dashboard-card" style="max-width: 800px; margin: 0 auto;">
         <form method="POST" action="">
+            <?php echo csrf_field(); ?>
             <div class="mb-20">
                 <label for="title" class="form-label" style="font-weight: 600; color: var(--text-dark);">
                     <i class="fas fa-heading" style="margin-right: 8px;"></i>Assignment Title *

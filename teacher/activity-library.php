@@ -144,7 +144,7 @@ if (isset($_GET['edit'])) {
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../css/style.css">
 </head>
-<body class="dashboard-body">
+<body class="dashboard-body admin-dashboard-theme">
     <?php
     require_once __DIR__ . '/../php/includes/lang.php';
     $base_path = '../';
@@ -251,6 +251,7 @@ if (isset($_GET['edit'])) {
                 <h3 class="dashboard-card-title"><?php echo $editing_activity ? 'Edit Activity' : 'Create New Activity'; ?></h3>
             </div>
             <form method="POST" action="">
+                <?php echo csrf_field(); ?>
                 <input type="hidden" name="action" value="<?php echo $editing_activity ? 'update' : 'create'; ?>">
                 <?php if ($editing_activity): ?>
                     <input type="hidden" name="activity_id" value="<?php echo $editing_activity['activity_id']; ?>">
@@ -384,6 +385,7 @@ if (isset($_GET['edit'])) {
                 <button type="button" class="kona-modal-close" data-modal-close>&times;</button>
             </div>
             <form method="POST" action="">
+                <?php echo csrf_field(); ?>
                 <input type="hidden" name="action" value="<?php echo $editing_activity ? 'update' : 'create'; ?>">
                 <?php if ($editing_activity): ?><input type="hidden" name="activity_id" value="<?php echo (int)$editing_activity['activity_id']; ?>"><?php endif; ?>
                 <div class="kona-modal-body">

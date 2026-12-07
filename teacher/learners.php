@@ -4,19 +4,24 @@ require_once __DIR__ . '/../php/includes/security.php';
 require_once __DIR__ . '/../php/includes/csrf.php';
 require_once __DIR__ . '/../php/db_connection.php';
 require_once __DIR__ . '/../php/includes/migrate.php';
-ensure_schema_v2($database);
 require_once __DIR__ . '/../php/claim_code_generator.php';
 require_once __DIR__ . '/../php/sms_service.php';
-$newLearnerCredentials = $_SESSION['new_learner_credentials'] ?? null;
-unset($_SESSION['new_learner_credentials']);
-
-sec_require_rate_limit();
 
 // Check if user is logged in and is a teacher
-if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher') {
+if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'teacher') {
     header('Location: login');
     exit;
 }
+
+sec_require_rate_limit();
+try {
+    ensure_schema_v2($database);
+    ensure_schema_v4_number_groups($database);
+} catch (Throwable $e) {
+    error_log('Teacher learners page migration failed: ' . $e->getMessage());
+}
+$newLearnerCredentials = $_SESSION['new_learner_credentials'] ?? null;
+unset($_SESSION['new_learner_credentials']);
 
 $teacher_id = $_SESSION['user_id'];
 $school_id = !empty($_SESSION['school_id']) ? (int)$_SESSION['school_id'] : null;
@@ -33,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $codeGenerator = new ClaimCodeGenerator();
 
     try {
-        $ownedStudent = $database->fetchOne("SELECT u.user_id FROM users u WHERE u.user_id=? AND u.role='learner' AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=u.school_id AND ce.school_id=u.school_id)))", [$student_id,$school_id,$school_id,$teacher_id]);
+        $ownedStudent = $database->fetchOne("SELECT u.user_id FROM users u WHERE u.user_id=? AND u.role='learner' AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND (EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=u.school_id AND ce.school_id=u.school_id) OR EXISTS (SELECT 1 FROM student_access_codes sac WHERE sac.student_id=u.user_id AND sac.teacher_id=? AND sac.is_active=1))))", [$student_id,$school_id,$school_id,$teacher_id,$teacher_id]);
         if (!$ownedStudent) throw new RuntimeException('Learner is outside this school.');
         $new_code = $codeGenerator->regenerateCode($student_id);
         $success = "Claim code regenerated successfully: $new_code";
@@ -52,7 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $parent_phone = trim($_POST['parent_phone'] ?? '');
     $is_active = isset($_POST['is_active']) ? 1 : 0;
 
-    $assignedStudent = $database->fetchOne("SELECT u.user_id FROM users u WHERE u.user_id=? AND u.role='learner' AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=u.school_id AND ce.school_id=u.school_id)))", [$student_id,$school_id,$school_id,$teacher_id]);
+    $assignedStudent = $database->fetchOne("SELECT u.user_id FROM users u WHERE u.user_id=? AND u.role='learner' AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND (EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=u.school_id AND ce.school_id=u.school_id) OR EXISTS (SELECT 1 FROM student_access_codes sac WHERE sac.student_id=u.user_id AND sac.teacher_id=? AND sac.is_active=1))))", [$student_id,$school_id,$school_id,$teacher_id,$teacher_id]);
     if (!$assignedStudent) {
         $error = 'This learner is not assigned to your classes.';
     } elseif (!empty($fullname)) {
@@ -77,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     csrf_require();
     $student_id = intval($_POST['student_id']);
 
-    $student = $database->fetchOne("SELECT u.claim_code,u.parent_phone,u.first_name FROM users u WHERE u.user_id=? AND u.role='learner' AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=u.school_id AND ce.school_id=u.school_id)))", [$student_id,$school_id,$school_id,$teacher_id]);
+    $student = $database->fetchOne("SELECT u.claim_code,u.parent_phone,u.first_name FROM users u WHERE u.user_id=? AND u.role='learner' AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND (EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=u.school_id AND ce.school_id=u.school_id) OR EXISTS (SELECT 1 FROM student_access_codes sac WHERE sac.student_id=u.user_id AND sac.teacher_id=? AND sac.is_active=1))))", [$student_id,$school_id,$school_id,$teacher_id,$teacher_id]);
 
     if ($student && $student['claim_code'] && $student['parent_phone']) {
         try {
@@ -116,7 +121,7 @@ $page = max(1, intval($_GET['page'] ?? 1));
 $perPage = 50;
 $offset = ($page - 1) * $perPage;
 
-$totalLearners = $database->fetchOne("SELECT COUNT(*) as c FROM users u WHERE role = 'learner' AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=? AND ce.school_id=u.school_id)))", [$school_id,$school_id,$teacher_id,$school_id]);
+$totalLearners = $database->fetchOne("SELECT COUNT(*) as c FROM users u WHERE role = 'learner' AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND (EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=? AND ce.school_id=u.school_id) OR EXISTS (SELECT 1 FROM student_access_codes sac WHERE sac.student_id=u.user_id AND sac.teacher_id=? AND sac.is_active=1))))", [$school_id,$school_id,$teacher_id,$school_id,$teacher_id]);
 $totalRows = (int)($totalLearners['c'] ?? 0);
 $totalPages = max(1, ceil($totalRows / $perPage));
 
@@ -140,18 +145,18 @@ $learners = $database->fetchAll("
                COUNT(*) as total_count
         FROM student_assignments GROUP BY student_id
     ) sa ON sa.student_id = u.user_id
-    WHERE u.role = 'learner' AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=? AND ce.school_id=u.school_id)))
+    WHERE u.role = 'learner' AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND (EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=? AND ce.school_id=u.school_id) OR EXISTS (SELECT 1 FROM student_access_codes sac WHERE sac.student_id=u.user_id AND sac.teacher_id=? AND sac.is_active=1))))
     ORDER BY u.created_at DESC
     LIMIT $perPage OFFSET $offset
-", [$school_id,$school_id,$teacher_id,$school_id]);
+", [$school_id,$school_id,$teacher_id,$school_id,$teacher_id]);
 
 // Fetch learner details if editing
 $editing_learner = null;
 if (isset($_GET['edit'])) {
     $learner_id = intval($_GET['edit']);
     $editing_learner = $database->fetchOne("
-        SELECT u.* FROM users u WHERE u.user_id = ? AND role = 'learner' AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=? AND ce.school_id=u.school_id)))
-    ", [$learner_id,$school_id,$school_id,$teacher_id,$school_id]);
+        SELECT u.* FROM users u WHERE u.user_id = ? AND role = 'learner' AND ((u.school_id IS NULL AND u.account_origin='legacy' AND ? IS NULL) OR (u.school_id=? AND (EXISTS (SELECT 1 FROM class_enrollments ce JOIN classes c ON c.class_id=ce.class_id WHERE ce.student_id=u.user_id AND c.teacher_id=? AND c.school_id=? AND ce.school_id=u.school_id) OR EXISTS (SELECT 1 FROM student_access_codes sac WHERE sac.student_id=u.user_id AND sac.teacher_id=? AND sac.is_active=1))))
+    ", [$learner_id,$school_id,$school_id,$teacher_id,$school_id,$teacher_id]);
 }
 ?>
 <!DOCTYPE html>
@@ -166,7 +171,7 @@ if (isset($_GET['edit'])) {
     <link rel="stylesheet" href="../css/style.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
-<body class="dashboard-body">
+<body class="dashboard-body admin-dashboard-theme">
     <?php
     require_once __DIR__ . '/../php/includes/lang.php';
     $base_path = '../';
@@ -223,7 +228,7 @@ if (isset($_GET['edit'])) {
         </section>
     <?php endif; ?>
     <?php if (isset($_GET['error'])): ?>
-        <?php $errs = ['missing_fields' => 'Please fill all required fields.', 'username_exists' => 'Username already exists.', 'create_failed' => 'Failed to create student.']; ?>
+        <?php $errs = ['missing_fields' => 'Enter a valid name, age, and gender. Check that each name is no more than 50 characters.', 'username_exists' => 'Username already exists.', 'duplicate_name' => 'A learner with that name already exists. Username: ' . ($_GET['existing'] ?? ''), 'invalid_class' => 'Choose a class assigned to your account.', 'create_failed' => 'Student could not be created. Check the form and try again.']; ?>
         <script>
             Swal.fire({
                 icon: 'error',
@@ -493,6 +498,7 @@ if (isset($_GET['edit'])) {
                 <button type="button" class="kona-modal-close" data-modal-close aria-label="Close">&times;</button>
             </div>
             <form method="POST" action="">
+                <?php echo csrf_field(); ?>
                 <input type="hidden" name="action" value="update_learner">
                 <input type="hidden" name="student_id" id="edit_student_id">
                 <div class="kona-modal-body">
